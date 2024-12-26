@@ -4,6 +4,7 @@ require('dotenv').config();
 const cors = require('cors');
 
 const authRoutes = require('./routes/authRoutes');
+const categoryRoutes = require('./routes/categoryRoutes');
 
 
 
@@ -13,6 +14,7 @@ connectDB();
 app.use(cors());
 
 app.use('/api/auth', authRoutes);
+app.use('/api', categoryRoutes);
 
 
 
