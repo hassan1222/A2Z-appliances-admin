@@ -1,20 +1,12 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose');
 
 const connectDB = async () => {
   try {
-    const uri = process.env.MONGO_URI || "mongodb://localhost/bags-ecommerce";
-    await mongoose
-      .connect(uri, {
-        useNewUrlParser: true,
-        useCreateIndex: true,
-        useUnifiedTopology: true,
-      })
-      .catch((error) => console.log(error));
-    const connection = mongoose.connection;
-    console.log("MONGODB CONNECTED SUCCESSFULLY!");
+    await mongoose.connect(process.env.MONGODB_URI);
+    console.log('MongoDB connected');
   } catch (error) {
-    console.log(error);
-    return error;
+    console.error('MongoDB connection error:', error.message);
+    process.exit(1);
   }
 };
 
