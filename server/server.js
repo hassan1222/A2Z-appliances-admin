@@ -20,10 +20,6 @@ app.use('/api', categoryRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api', emailRoutes);
 
-
-
-
-
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
 });

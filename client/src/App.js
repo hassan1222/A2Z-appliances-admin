@@ -4,6 +4,8 @@ import Login from './pages/Login/login';
 import ProtectedRoute from './components/ProtectedRoute';
 import Dashboard from './pages/Dashboard/dashboard';
 import AddBlog from './pages/Blogs/AddBlog';
+import Layout from '../src/Layout/AdminDashboard';
+import UpdateBlog from './pages/Blogs/UpdateBlog';
 
 const App = () => {
   return (
@@ -16,29 +18,33 @@ const App = () => {
           path="/dashboard"
           element={
             <ProtectedRoute>
-          {/*<DashboardLayout>*/}
+                <Layout>
                 <Dashboard />
-             {/*</DashboardLayout> */}
-
+                </Layout>
             </ProtectedRoute>
-
+          }
+        />
+      <Route
+          path="/addblog"
+          element={
+            <ProtectedRoute>
+              <Layout>
+              <AddBlog/>
+             </Layout>
+            </ProtectedRoute>
           }
         />
 
 <Route
-          path="/addblog"
+          path="/update/:id"
           element={
             <ProtectedRoute>
-          {/*<DashboardLayout>*/}
-                <AddBlog/>
-             {/*</DashboardLayout> */}
-
+              <Layout>
+              <UpdateBlog/>
+             </Layout>
             </ProtectedRoute>
-
           }
         />
-
-
       </Routes>
     </Router>
   );
