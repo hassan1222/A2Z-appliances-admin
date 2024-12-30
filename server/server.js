@@ -5,6 +5,8 @@ const cors = require('cors');
 
 const authRoutes = require('./routes/authRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
+const blogRoutes = require('./routes/blogRoutes')
+const emailRoutes = require('./routes/emailRoutes');
 
 
 
@@ -15,6 +17,10 @@ app.use(cors());
 
 app.use('/api/auth', authRoutes);
 app.use('/api', categoryRoutes);
+app.use('/api/blogs', blogRoutes);
+app.use('/api', emailRoutes);
+
+
 
 
 
