@@ -11,10 +11,11 @@ const Editor = ({ setEditorContent, initialContent }) => {
   const [isModalVisible, setModalVisible] = useState(false);
   const [quill, setQuill] = useState(null); // Store Quill instance
 
-  
   useEffect(() => {
-    if (quill) return; // Prevent re-initialization if quill is already set
+    // Prevent re-initialization if Quill is already set
+    if (quill) return;
 
+    // Initialize Quill editor
     const quillInstance = new Quill(editorRef.current, {
       modules: {
         toolbar: {
@@ -35,21 +36,21 @@ const Editor = ({ setEditorContent, initialContent }) => {
       theme: 'snow',
     });
 
-    // Initialize with initial content if provided
+    // Set initial content only if it exists
     if (initialContent) {
       quillInstance.clipboard.dangerouslyPasteHTML(initialContent);
     }
 
+    // Save quill instance in state
+    setQuill(quillInstance);
+
+    // Listen for changes in the editor content
     quillInstance.on('text-change', () => {
       setEditorContent(quillInstance.root.innerHTML);
     });
-
-    setQuill(quillInstance);
-   
   }, [quill, initialContent, setEditorContent]);
 
-  
-
+  // Handle link submission
   const handleLinkSubmit = (url, isNofollow) => {
     if (url && quill) {
       const range = quill.getSelection(); // Get the selected text range
@@ -85,7 +86,16 @@ const Editor = ({ setEditorContent, initialContent }) => {
       }
     }
   };
-  
+
+  // Reapply initialContent if it changes after Quill has been initialized
+  useEffect(() => {
+    if (quill && initialContent) {
+      // Only reapply initial content if it's different from what Quill already has
+      if (quill.root.innerHTML !== initialContent) {
+        quill.clipboard.dangerouslyPasteHTML(initialContent);
+      }
+    }
+  }, [quill, initialContent]);
 
   return (
     <div>
@@ -143,7 +153,7 @@ const Editor = ({ setEditorContent, initialContent }) => {
           <button className="ql-clean"></button>
         </span>
       </div>
-      <div id="editor" ref={editorRef}></div>
+      <div id="editor" ref={editorRef} style={{ height: '400px' }}></div>
       <LinkModal
         visible={isModalVisible}
         onClose={() => setModalVisible(false)}

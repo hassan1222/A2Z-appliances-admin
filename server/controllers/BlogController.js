@@ -62,52 +62,48 @@ const createBlog = async (req, res) => {
 
 
 const updateBlog = async (req, res) => {
-  try {
-      const { id } = req.params;
-      const {
-          title, description, fullContent, 
-          metaTitle, metaDescription, metaKeywords,categories
-      } = req.body;
+    try {
+        const { id } = req.params;
+        const {
+            title, description, fullContent, 
+            metaTitle, metaDescription, metaKeywords, categories
+        } = req.body;
 
-      const updatedData = {};
+        const updatedData = {};
 
-      if (title) {
-          updatedData.title = title;
-      }
-      if (description) updatedData.description = description;
-      if (fullContent) updatedData.fullContent = fullContent;
+        if (title) updatedData.title = title;
+        if (description) updatedData.description = description;
+        if (fullContent) updatedData.fullContent = fullContent;
+        if (metaTitle) updatedData.metaTitle = metaTitle;
+        if (metaDescription) updatedData.metaDescription = metaDescription;
 
-    
+        if (metaKeywords) {
+            updatedData.metaKeyword = metaKeywords.split(',').map(keyword => keyword.trim());
+        }
 
-      if (metaTitle) updatedData.metaTitle = metaTitle;
-      if (metaDescription) updatedData.metaDescription = metaDescription;
+        if (categories) {
+            updatedData.categories = Array.isArray(categories)
+                ? categories
+                : JSON.parse(categories); 
+        }
 
-      if (metaKeywords) {
-          updatedData.metaKeywords = metaKeywords.split(',').map(keyword => keyword.trim());
-      }
-      if (categories) {
-          updatedData.categories = Array.isArray(categories)
-              ? categories
-              : JSON.parse(categories); 
-      }
-   
-  
-      if (req.file) {
-          updatedData.headerImage = req.file.location; 
-      }
-      
-      const updatedBlog = await Blog.findByIdAndUpdate(id, updatedData, { new: true });
+        if (req.file) {
+            updatedData.headerImage = req.file.location; 
+        }
 
-      if (!updatedBlog) {
-          return res.status(404).json({ message: 'Blog not found' });
-      }
+        const updatedBlog = await Blog.findByIdAndUpdate(id, updatedData, { new: true });
 
-      res.status(200).json({ message: 'Blog updated successfully', blog: updatedBlog });
-  } catch (error) {
-      console.error('Error updating blog:', error);
-      res.status(500).json({ message: 'Error updating blog', error: error.message });
-  }
+        if (!updatedBlog) {
+            return res.status(404).json({ message: 'Blog not found' });
+        }
+
+        res.status(200).json({ message: 'Blog updated successfully', blog: updatedBlog });
+    } catch (error) {
+        console.error('Error updating blog:', error);
+        res.status(500).json({ message: 'Error updating blog', error: error.message });
+    }
 };
+
 
 const getBlogById = async (req, res) => {
     try {
