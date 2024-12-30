@@ -2,90 +2,124 @@ const Blog = require('../models/Blog')
 
 
 const getAllBlogs = async (req, res) => {
+  const { page = 1, limit = 9, search = '' } = req.query;
+
   try {
-    
-    const page = parseInt(req.query.page) || 1; 
-    const limit = parseInt(req.query.limit) || 10; 
-    const skip = (page - 1) * limit; 
+      const query = {
+          $or: [
+              { title: { $regex: search, $options: 'i' } },
+              { tags: { $regex: search, $options: 'i' } }
+          ]
+      };
 
-    const blogs = await Blog.find()
-      .sort({ createdAt: -1 }) 
-      .skip(skip)
-      .limit(limit);
+      const blogs = await Blog.find(query)
+          .sort({ createdAt: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit);
 
-    const totalBlogs = await Blog.countDocuments();
+      const totalBlogs = await Blog.countDocuments(query);
+      const totalPages = Math.ceil(totalBlogs / limit);
 
-    res.status(200).json({
-      blogs,
-      totalBlogs,
-      totalPages: Math.ceil(totalBlogs / limit),
-      currentPage: page,
-    });
+      res.json({ blogs, totalPages, totalBlogs });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Internal Server Error" });
+      console.error('Error fetching blogs:', error); // Log the error to the console
+      res.status(500).json({ message: 'Error fetching blogs', error: error.message });
   }
 };
 
 
 const createBlog = async (req, res) => {
     try {
-      const { title, category, description, metaTitle, metaDescription, metaKeyword } = req.body;
-  
-      const newBlog = new Blog({
-        title,
-        category,
-        description,
-        metaTitle,
-        metaDescription,
-        metaKeyword,
-      });
-  
-      const savedBlog = await newBlog.save();
-      res.status(201).json({ message: "Blog created successfully", blog: savedBlog });
+        const { 
+            title, description, fullContent, 
+            metaTitle, metaDescription, metaKeywords, categories 
+        } = req.body;
+
+        // Make sure 'metaKeywords' is correctly processed if it is a string
+        const processedMetaKeywords = metaKeywords ? 
+            metaKeywords.split(',').map(tag => tag.trim()) : [];  // Split by comma and trim spaces
+
+        const categoryLabels = Array.isArray(categories) ? categories : JSON.parse(categories);
+
+        const newBlog = new Blog({
+            title,
+            description,
+            fullContent,
+            metaTitle,
+            metaDescription,
+            metaKeyword: processedMetaKeywords,  // Corrected the name to match your schema field
+            headerImage: req.file ? req.file.location : null,
+            categories: categoryLabels,
+        });
+
+        await newBlog.save();
+        res.status(201).json({ message: 'Blog added successfully!', blog: newBlog });
     } catch (error) {
-      console.error(error);
-      res.status(500).json({ message: "Internal Server Error" });
+        console.error('Error adding blog:', error);
+        res.status(500).json({ message: 'Error adding blog', error: error.message });
     }
-  };
+};
 
 
-  const updateBlog = async (req, res) => {
-    try {
+
+const updateBlog = async (req, res) => {
+  try {
       const { id } = req.params;
       const {
-        title,
-        category,
-        description,
-        metaTitle,
-        metaDescription,
-        metaKeyword,
+          title, description, fullContent, 
+          metaTitle, metaDescription, metaKeywords,categories
       } = req.body;
-  
-      // Find and update the blog by ID
-      const updatedBlog = await Blog.findByIdAndUpdate(
-        id,
-        {
-          title,
-          category,
-          description,
-          metaTitle,
-          metaDescription,
-          metaKeyword,
-        },
-        { new: true, runValidators: true } // Return updated document and run validations
-      );
-  
-      if (!updatedBlog) {
-        return res.status(404).json({ message: "Blog not found" });
+
+      const updatedData = {};
+
+      if (title) {
+          updatedData.title = title;
+          updatedData.language = detectLanguage(title); 
       }
+      if (authorName) updatedData.authorName = authorName;
+      if (publicationDate) updatedData.publicationDate = publicationDate;
+      if (description) updatedData.description = description;
+      if (fullContent) updatedData.fullContent = fullContent;
+
+      if (tags) {
+          updatedData.tags = tags.split(',').map(tag => tag.trim());
+      }
+
+      if (metaTitle) updatedData.metaTitle = metaTitle;
+      if (metaDescription) updatedData.metaDescription = metaDescription;
+
+      if (metaKeywords) {
+          updatedData.metaKeywords = metaKeywords.split(',').map(keyword => keyword.trim());
+      }
+
+      if (metaTags) {
+          updatedData.metaTags = metaTags.split(',').map(tag => tag.trim());
+      }
+
+      if (categories) {
+          updatedData.categories = Array.isArray(categories)
+              ? categories
+              : JSON.parse(categories); 
+      }
+   
   
-      res.status(200).json({ message: "Blog updated successfully", blog: updatedBlog });
-    } catch (error) {
-      console.error(error);
-      res.status(500).json({ message: "Internal Server Error" });
-    }
-  };
+      if (req.file) {
+          updatedData.headerImage = req.file.location; 
+      }
+      
+      const updatedBlog = await Blog.findByIdAndUpdate(id, updatedData, { new: true });
+
+      if (!updatedBlog) {
+          return res.status(404).json({ message: 'Blog not found' });
+      }
+
+      res.status(200).json({ message: 'Blog updated successfully', blog: updatedBlog });
+  } catch (error) {
+      console.error('Error updating blog:', error);
+      res.status(500).json({ message: 'Error updating blog', error: error.message });
+  }
+};
+
   
 
 
