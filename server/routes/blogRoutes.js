@@ -1,7 +1,7 @@
 const express = require('express');
 const { blogAddValidationRules } = require("../config/validator");
 const { validateRequest } = require("../middleware/validateRequest");
-const { createBlog,deleteBlog, updateBlog,getAllBlogs  } = require("../controllers/BlogController");
+const { createBlog,deleteBlog, updateBlog,getAllBlogs,getBlogById  } = require("../controllers/BlogController");
 
 
 const router = express.Router();
@@ -39,13 +39,10 @@ const upload = multer({
 
 
 router.get("/blogs", getAllBlogs);
-
+router.get('/blogs/:id', getBlogById);
 router.post(
     "/blogs", upload.single('headerImage'),createBlog);
-
 router.put(
     "/blogs/:id",upload.single('headerImage'),updateBlog);
-
 router.delete("/blogs/:id", deleteBlog);
-
 module.exports = router;

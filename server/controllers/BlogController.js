@@ -35,9 +35,8 @@ const createBlog = async (req, res) => {
             metaTitle, metaDescription, metaKeywords, categories 
         } = req.body;
 
-        // Make sure 'metaKeywords' is correctly processed if it is a string
         const processedMetaKeywords = metaKeywords ? 
-            metaKeywords.split(',').map(tag => tag.trim()) : [];  // Split by comma and trim spaces
+            metaKeywords.split(',').map(tag => tag.trim()) : [];  
 
         const categoryLabels = Array.isArray(categories) ? categories : JSON.parse(categories);
 
@@ -47,7 +46,7 @@ const createBlog = async (req, res) => {
             fullContent,
             metaTitle,
             metaDescription,
-            metaKeyword: processedMetaKeywords,  // Corrected the name to match your schema field
+            metaKeyword: processedMetaKeywords,  
             headerImage: req.file ? req.file.location : null,
             categories: categoryLabels,
         });
@@ -74,16 +73,11 @@ const updateBlog = async (req, res) => {
 
       if (title) {
           updatedData.title = title;
-          updatedData.language = detectLanguage(title); 
       }
-      if (authorName) updatedData.authorName = authorName;
-      if (publicationDate) updatedData.publicationDate = publicationDate;
       if (description) updatedData.description = description;
       if (fullContent) updatedData.fullContent = fullContent;
 
-      if (tags) {
-          updatedData.tags = tags.split(',').map(tag => tag.trim());
-      }
+    
 
       if (metaTitle) updatedData.metaTitle = metaTitle;
       if (metaDescription) updatedData.metaDescription = metaDescription;
@@ -91,11 +85,6 @@ const updateBlog = async (req, res) => {
       if (metaKeywords) {
           updatedData.metaKeywords = metaKeywords.split(',').map(keyword => keyword.trim());
       }
-
-      if (metaTags) {
-          updatedData.metaTags = metaTags.split(',').map(tag => tag.trim());
-      }
-
       if (categories) {
           updatedData.categories = Array.isArray(categories)
               ? categories
@@ -120,7 +109,16 @@ const updateBlog = async (req, res) => {
   }
 };
 
-  
+const getBlogById = async (req, res) => {
+    try {
+        const blog = await Blog.findById(req.params.id);
+        if (!blog) return res.status(404).json({ message: 'Blog not found' });
+
+        res.status(200).json(blog);
+    } catch (error) {
+        res.status(500).json({ message: 'Error fetching blog', error: error.message });
+    }
+};
 
 
   const deleteBlog = async (req, res) => {
@@ -140,4 +138,4 @@ const updateBlog = async (req, res) => {
     }
   };
   
-  module.exports = { createBlog,deleteBlog, updateBlog,getAllBlogs};
+  module.exports = { createBlog,deleteBlog, updateBlog,getAllBlogs,getBlogById};
