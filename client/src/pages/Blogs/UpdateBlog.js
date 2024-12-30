@@ -116,16 +116,14 @@ const UpdateBlog = () => {
                 const data = await response.json();
                 if (response.ok) {
                     setCategories(data.categories.map(category => ({
-                        value: category._id,
-                        label: category.name
+                        value: category.name, // Use name since categories are strings
+                        label: category.name,
                     })));
                 } else {
                     console.error("Error fetching categories:", data.message);
-                    alert("Error fetching categories");
                 }
             } catch (error) {
                 console.error("Error fetching categories:", error);
-                alert("Error fetching categories");
             }
         };
         fetchCategories();
@@ -161,14 +159,11 @@ const UpdateBlog = () => {
                                     Categories
                                 </label>
                                 <Select
-                                    isMulti
-                                    id="categories"
-                                    options={categories}
-                                    value={selectedCategories}
-                                    onChange={setSelectedCategories}
-                                    placeholder="Select Categories"
-                                    className="w-full"
-                                />
+            isMulti
+            options={categories}
+            value={selectedCategories} // Correct value
+            onChange={(selected) => setSelectedCategories(selected)} // Update state directly
+        />
                             </div>
                         </div>
                     </div>
