@@ -43,7 +43,7 @@ const Dashboard = () => {
   }, [page, searchQuery, backendURL]);
 
   return (
-    <div className="p-4 bg-gray-50 min-h-screen">
+    <div className="p-8 bg-gray-50 min-h-screen">
       <div className="mx-auto max-w-screen-xl">
         {/* Header Section */}
         <div className="p-4 bg-white rounded-lg shadow sm:p-6 xl:p-8 mb-4">
