@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard/dashboard';
 import AddBlog from './pages/Blogs/AddBlog';
 import Layout from '../src/Layout/AdminDashboard';
 import UpdateBlog from './pages/Blogs/UpdateBlog';
+import BlogList from './pages/Blogs/Blogs'
 import Category from './pages/Category/Category';
 import ViewBlog from './pages/Blogs/ViewBlog';
 import Profile from './pages/Profile/Setting';
@@ -22,7 +23,7 @@ const App = () => {
           element={
             <ProtectedRoute>
                 <Layout>
-                <Dashboard />
+                <BlogList />
                 </Layout>
             </ProtectedRoute>
           }
