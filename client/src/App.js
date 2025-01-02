@@ -8,6 +8,7 @@ import Layout from '../src/Layout/AdminDashboard';
 import UpdateBlog from './pages/Blogs/UpdateBlog';
 import Category from './pages/Category/Category';
 import ViewBlog from './pages/Blogs/ViewBlog';
+import Profile from './pages/Profile/Setting';
 
 const App = () => {
   return (
@@ -57,7 +58,16 @@ const App = () => {
             </ProtectedRoute>
           }
         />
-
+      <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+                <Layout>
+                <Profile />
+                </Layout>
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/category"
           element={
