@@ -6,6 +6,8 @@ import Dashboard from './pages/Dashboard/dashboard';
 import AddBlog from './pages/Blogs/AddBlog';
 import Layout from '../src/Layout/AdminDashboard';
 import UpdateBlog from './pages/Blogs/UpdateBlog';
+import Category from './pages/Category/Category';
+import ViewBlog from './pages/Blogs/ViewBlog';
 
 const App = () => {
   return (
@@ -41,6 +43,27 @@ const App = () => {
             <ProtectedRoute>
               <Layout>
               <UpdateBlog/>
+             </Layout>
+            </ProtectedRoute>
+          }
+        />
+      <Route
+          path="/blogs/:id"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <ViewBlog />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/category"
+          element={
+            <ProtectedRoute>
+              <Layout>
+              <Category/>
              </Layout>
             </ProtectedRoute>
           }

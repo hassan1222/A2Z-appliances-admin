@@ -41,7 +41,7 @@ const AddBlog = () => {
         console.log("Form Submitted!"); // Debugging line
 
         // Check for required fields
-        if (!title || !description || !fullContent || !headerImage || selectedCategories.length === 0) {
+        if (!title || !description || !fullContent || selectedCategories.length === 0) {
             alert('Please fill in all required fields!');
             return;
         }
