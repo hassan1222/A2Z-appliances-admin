@@ -102,8 +102,8 @@ const AddBlog = () => {
     }, [backendURL]);
 
     return (
-        <div className="p-8">
-            <div className="bg-white rounded-lg shadow-md">
+        <div>
+            <div className="w-full p-6 bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-800 dark:border-gray-700">
                 <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
                     <h5 className="text-xl font-bold">Create Blog</h5>
                 </div>

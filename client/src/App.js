@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard/dashboard';
 import AddBlog from './pages/Blogs/AddBlog';
 import Layout from '../src/Layout/AdminDashboard';
 import UpdateBlog from './pages/Blogs/UpdateBlog';
+import BlogList from './pages/Blogs/Blogs'
 
 const App = () => {
   return (
@@ -19,7 +20,7 @@ const App = () => {
           element={
             <ProtectedRoute>
                 <Layout>
-                <Dashboard />
+                <BlogList />
                 </Layout>
             </ProtectedRoute>
           }
