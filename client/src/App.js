@@ -7,6 +7,9 @@ import AddBlog from './pages/Blogs/AddBlog';
 import Layout from '../src/Layout/AdminDashboard';
 import UpdateBlog from './pages/Blogs/UpdateBlog';
 import BlogList from './pages/Blogs/Blogs'
+import Category from './pages/Category/Category';
+import ViewBlog from './pages/Blogs/ViewBlog';
+import Profile from './pages/Profile/Setting';
 
 const App = () => {
   return (
@@ -42,6 +45,36 @@ const App = () => {
             <ProtectedRoute>
               <Layout>
               <UpdateBlog/>
+             </Layout>
+            </ProtectedRoute>
+          }
+        />
+      <Route
+          path="/blogs/:id"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <ViewBlog />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+      <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+                <Layout>
+                <Profile />
+                </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/category"
+          element={
+            <ProtectedRoute>
+              <Layout>
+              <Category/>
              </Layout>
             </ProtectedRoute>
           }

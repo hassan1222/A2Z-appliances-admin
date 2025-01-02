@@ -42,6 +42,28 @@ const Dashboard = () => {
     fetchBlogs();
   }, [page, searchQuery, backendURL]);
 
+  const handleDelete = async (blogId) => {
+    if (window.confirm('Are you sure you want to delete this blog?')) {
+      try {
+        const response = await fetch(`${backendURL}/api/blogs/blogs/${blogId}`, {
+          method: 'DELETE',
+        });
+
+        if (response.ok) {
+          setBlogs((prevBlogs) => prevBlogs.filter((blog) => blog._id !== blogId));
+          alert('Blog deleted successfully!');
+        } else {
+          const errorData = await response.json();
+          console.error('Failed to delete blog:', errorData.message);
+          alert('Failed to delete blog.');
+        }
+      } catch (error) {
+        console.error('Error deleting blog:', error);
+        alert('An error occurred while deleting the blog.');
+      }
+    }
+  };
+
   return (
     <div className="p-8 bg-gray-50 min-h-screen">
       <div className="mx-auto max-w-screen-xl">
@@ -104,18 +126,24 @@ const Dashboard = () => {
                     <td className="px-6 py-4">
                       {new Date(blog.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="px-6 py-4">
-                      <button
+                    <td className="px-6 py-4 space-x-2">
+                      {/* <button
                         onClick={() => navigate(`/blogs/${blog._id}`)}
-                        className="font-medium text-white bg-green-600 hover:bg-green-700 mr-3 px-3 py-2 rounded"
+                        className="font-medium text-white bg-green-600 hover:bg-green-700 px-3 py-2 rounded"
                       >
                         View
-                      </button>
+                      </button> */}
                       <button
                         onClick={() => navigate(`/update/${blog._id}`)}
                         className="font-medium text-white bg-green-600 hover:bg-green-700 px-3 py-2 rounded"
                       >
                         Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(blog._id)}
+                        className="font-medium text-white bg-red-600 hover:bg-red-700 px-3 py-2 rounded"
+                      >
+                        Delete
                       </button>
                     </td>
                   </tr>
