@@ -3,6 +3,7 @@ import "simple-datatables/dist/style.css";
 import { useNavigate } from "react-router-dom";
 import CategoryModal from "../Modal/CategoryModal";
 import { DataTable } from "simple-datatables";
+import { getCategories,deleteCategory,updateCategory,addCategory } from '../../service/categoryService'
 
 const Category = () => {
   const tableRef = useRef(null);
@@ -25,15 +26,12 @@ const Category = () => {
   const fetchCategories = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(
-        `${backendURL}/api/getallcategories`
-      );
-      if (response.ok) {
-        const result = await response.json();
-        setCategories(result.categories);
-        setTotalPages(result.totalPages);  // Set the total pages from backend response
+      const response = await getCategories();
+      if (response.success) {
+        setCategories(response.categories);  // Set categories from the API
+        setTotalPages(response.totalPages);  // Ensure pagination is set correctly
       } else {
-        console.error("Failed to fetch categories:", response.statusText);
+        console.error("Failed to fetch categories:", response.message);
       }
     } catch (error) {
       console.error("Error fetching categories:", error);
@@ -41,35 +39,37 @@ const Category = () => {
       setIsLoading(false);
     }
   };
+  
 
   useEffect(() => {
     fetchCategories();
   }, [page, searchQuery, backendURL]);
-
   useEffect(() => {
     if (categories.length > 0 && tableRef.current) {
       // Destroy the previous DataTable instance (if any)
       if (dataTableInstance) {
         dataTableInstance.destroy();
       }
-
+  
       // Prepare data for the DataTable
       const tableData = categories.map((category, index) => [
         index + 1,
         category.name,
         new Date(category.createdAt).toLocaleDateString(),
-        `<button class="edit-btn" data-id="${category._id}">
-            <svg class="w-4 h-4 inline-block" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M4 13v3h3l9-9-3-3L4 13zm12-9l-3-3-2 2 3 3 2-2z"/>
-            </svg> Edit
-          </button>
-          <button class="delete-btn" data-id="${category._id}">
-            <svg class="w-4 h-4 inline-block" fill="currentColor" viewBox="0 0 20 20">
+        `<div className="flex justify-center">
+          <a class="edit-btn text-black-700 cursor-pointer" data-id="${category._id}">
+            <svg class="w-8 h-8 inline-block" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M15.232 3.232a2.5 2.5 0 013.536 0l1.768 1.768a2.5 2.5 0 010 3.536l-10.5 10.5a2 2 0 01-1.062.561l-4.5.75a.5.5 0 01-.588-.588l.75-4.5a2 2 0 01.561-1.062l10.5-10.5zm2.121 1.414a.5.5 0 00-.707 0l-10.5 10.5a.5.5 0 00-.14.265l-.561 3.371 3.371-.561a.5.5 0 00.265-.14l10.5-10.5a.5.5 0 000-.707l-1.768-1.768zm-9.646 13.95a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"></path>
+            </svg>
+          </a>
+          <a class="delete-btn text-red-700 cursor-pointer" data-id="${category._id}">
+            <svg class="w-8 h-8 inline-block" fill="currentColor" viewBox="0 0 20 20">
               <path d="M6 6h8v10H6zM5 4h10v2H5z"/>
-            </svg> Delete
-          </button>`
+            </svg>
+          </a>
+        </div>`
       ]);
-
+  
       // Initialize a new DataTable instance
       const newDataTable = new DataTable(tableRef.current, {
         data: {
@@ -81,67 +81,83 @@ const Category = () => {
         perPage: 6,
         sortable: true,
       });
-
+  
       // Save the new DataTable instance
       setDataTableInstance(newDataTable);
+  
+      // Event delegation for edit and delete buttons
+      tableRef.current.addEventListener("click", (e) => {
+        const editButton = e.target.closest(".edit-btn");
+        const deleteButton = e.target.closest(".delete-btn");
+  
+        if (editButton) {
+          const categoryId = editButton.getAttribute("data-id");
+          const category = categories.find(c => c._id === categoryId);
+          setCategoryToUpdate(category);
+          setNewCategoryName(category.name);
+          setUpdateCategoryModal(true);
+        }
+  
+        if (deleteButton) {
+          const categoryId = deleteButton.getAttribute("data-id");
+          const category = categories.find(c => c._id === categoryId);
+          setCategoryToDelete(category);
+          setDeleteCategoryModal(true);
+        }
+      });
+  
     }
-  }, [categories]); // This effect runs when `categories` changes
+  }, [categories]);  
 
   const handleDeleteCategory = async () => {
     try {
-      const response = await fetch(`${backendURL}/api/categories/${categoryToDelete._id}`, {
-        method: "DELETE",
-      });
-      if (response.ok) {
+      const result = await deleteCategory(categoryToDelete._id);
+      if (result.success) {
         fetchCategories();
         setDeleteCategoryModal(false);
       } else {
-        console.error("Failed to delete category");
+        alert(result.message || "Failed to delete category");
       }
     } catch (error) {
-      console.error("Error deleting category:", error);
+      console.error("Error deleting category:", error.message);
+      alert("An error occurred while deleting the category");
     }
   };
-
+  
   const handleUpdateCategory = async () => {
     if (!newCategoryName) return;
     try {
-      const response = await fetch(`${backendURL}/api/categories/${categoryToUpdate._id}`, {
-        method: "PUT",
-        body: JSON.stringify({ name: newCategoryName }),
-        headers: { "Content-Type": "application/json" },
-      });
-      if (response.ok) {
+      const result = await updateCategory(categoryToUpdate._id, newCategoryName);
+      if (result.success) {
         fetchCategories();
         setUpdateCategoryModal(false);
         setNewCategoryName("");
       } else {
-        console.error("Failed to update category");
+        alert(result.message || "Failed to update category");
       }
     } catch (error) {
-      console.error("Error updating category:", error);
+      console.error("Error updating category:", error.message);
+      alert("An error occurred while updating the category");
     }
   };
-
+  
   const handleAddCategory = async () => {
     if (!newCategoryName) return;
     try {
-      const response = await fetch(`${backendURL}/api/categories`, {
-        method: "POST",
-        body: JSON.stringify({ name: newCategoryName }),
-        headers: { "Content-Type": "application/json" },
-      });
-      if (response.ok) {
+      const result = await addCategory(newCategoryName);
+      if (result.success) {
         fetchCategories();
         setAddCategoryModal(false);
         setNewCategoryName("");
       } else {
-        console.error("Failed to add category");
+        alert(result.message || "Failed to add category");
       }
     } catch (error) {
-      console.error("Error adding category:", error);
+      console.error("Error adding category:", error.message);
+      alert("An error occurred while adding the category");
     }
   };
+  
 
   return (
     <div>

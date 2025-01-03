@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Editor from '../Editor/Editor';
 import Select from 'react-select';
+import { updateBlog } from '../../service/blogService'
+import { getCategories } from '../../service/categoryService'
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const UpdateBlog = () => {
     const [title, setTitle] = useState('');
@@ -56,81 +60,89 @@ const UpdateBlog = () => {
 
     // Handle header image change
     const handleHeaderImageChange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            const img = new Image();
-            reader.onload = (event) => {
-                img.onload = () => {
-                    setIsImageValid(img.width === 1270 && img.height === 400);
-                    setHeaderImage(file);
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                const img = new Image();
+                reader.onload = (event) => {
+                    img.onload = () => {
+                        if (img.width === 1270 && img.height === 400) {
+                            setIsImageValid(true);
+                            setHeaderImage(file);
+                        } else {
+                            setIsImageValid(false);
+                            toast.error('Image must be exactly 1270x400 pixels!');
+                        }
+                    };
+                    img.src = event.target.result;
                 };
-                img.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-    };
+                reader.readAsDataURL(file);
+            }
+        };
 
     // Handle form submission
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+const handleSubmit = async (e) => {
+    e.preventDefault();
 
-        if (!title || !description || !fullContent ||  selectedCategories.length === 0) {
-            alert('Please fill in all required fields!');
-            return;
+    if (!title || !description || !fullContent || selectedCategories.length === 0) {
+        toast.error('Please fill in all required fields!');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('description', description);
+    formData.append('fullContent', fullContent);
+    formData.append('metaTitle', metaTitle);
+    formData.append('metaDescription', metaDescription);
+    formData.append('metaKeywords', metaKeywords);
+    formData.append('headerImage', headerImage);
+    formData.append('categories', JSON.stringify(selectedCategories.map((category) => category.label)));
+
+    try {
+        const response = await updateBlog(formData, id);
+
+        if (response.success) {
+            toast.success('Blog updated successfully!');
+            setTimeout(() => navigate('/dashboard'), 3000); // Optional delay to navigate
+        } else {
+            toast.error(response.message || 'Failed to update blog');
         }
+    } catch (error) {
+        console.error('Error updating blog:', error.message);
+        toast.error('An error occurred while updating the blog. Please try again.');
+    }
+};
 
-        const formData = new FormData();
-        formData.append('title', title);
-        formData.append('description', description);
-        formData.append('fullContent', fullContent);
-        formData.append('metaTitle', metaTitle);
-        formData.append('metaDescription', metaDescription);
-        formData.append('metaKeywords', metaKeywords);
-        formData.append('headerImage', headerImage);
-        formData.append('categories', JSON.stringify(selectedCategories.map(category => category.label)));
-
-        try {
-            const response = await fetch(`${backendURL}/api/blogs/blogs/${id}`, {
-                method: 'PUT',
-                body: formData,
-            });
-
-            if (response.ok) {
-                alert('Blog updated successfully!');
-                setTimeout(() => navigate('/dashboard'), 3000);
-            } else {
-                alert('Failed to update blog');
-            }
-        } catch (error) {
-            console.error('Error:', error);
-            alert('An error occurred while updating the blog');
-        }
-    };
-
+      
     // Fetch categories
     useEffect(() => {
         const fetchCategories = async () => {
             try {
-                const response = await fetch(`${backendURL}/api/getallcategories`);
-                const data = await response.json();
-                if (response.ok) {
-                    setCategories(data.categories.map(category => ({
-                        value: category.name, // Use name since categories are strings
-                        label: category.name,
-                    })));
-                } else {
-                    console.error("Error fetching categories:", data.message);
-                }
+              const categoriesData = await getCategories();
+              if (categoriesData.success) {
+                setCategories(
+                  categoriesData.categories.map((category) => ({
+                    value: category._id,
+                    label: category.name,
+                  }))
+                );
+              } else {
+                console.error("Error fetching categories:", categoriesData.message);
+                alert(categoriesData.message || "Error fetching categories");
+              }
             } catch (error) {
-                console.error("Error fetching categories:", error);
+              console.error("Error fetching categories:", error.message);
+              alert("An error occurred while fetching categories. Please try again.");
             }
-        };
+          };
         fetchCategories();
     }, [backendURL]);
 
     return (
         <div>
+            <ToastContainer />
+            
             <div className="w-full p-6 bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-800 dark:border-gray-700">
             <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
                     <h5 className="text-xl font-bold">Update Blog</h5>

@@ -2,6 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Editor from '../Editor/Editor';
 import Select from 'react-select';
+import { addblog } from '../../service/blogService'
+import { getCategories } from '../../service/categoryService'
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+
 
 const AddBlog = () => {
     const [title, setTitle] = useState('');
@@ -19,21 +24,26 @@ const AddBlog = () => {
     const backendURL = process.env.REACT_APP_BackendURL;
 
     // Handle header image change
-    const handleHeaderImageChange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            const img = new Image();
-            reader.onload = (event) => {
-                img.onload = () => {
-                    setIsImageValid(img.width === 1270 && img.height === 400);
-                    setHeaderImage(file);
-                };
-                img.src = event.target.result;
+     const handleHeaderImageChange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    const img = new Image();
+                    reader.onload = (event) => {
+                        img.onload = () => {
+                            if (img.width === 1270 && img.height === 400) {
+                                setIsImageValid(true);
+                                setHeaderImage(file);
+                            } else {
+                                setIsImageValid(false);
+                                toast.error('Image must be exactly 1270x400 pixels!');
+                            }
+                        };
+                        img.src = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
             };
-            reader.readAsDataURL(file);
-        }
-    };
 
     // Handle form submission
     const handleSubmit = async (e) => {
@@ -42,7 +52,7 @@ const AddBlog = () => {
 
         // Check for required fields
         if (!title || !description || !fullContent || selectedCategories.length === 0) {
-            alert('Please fill in all required fields!');
+            toast.error('Please fill in all required fields!');
             return;
         }
 
@@ -57,52 +67,42 @@ const AddBlog = () => {
         formData.append('categories', JSON.stringify(selectedCategories.map(category => category.label)));
 
         console.log('Form Data:', formData); // Debugging line
-
         try {
-            const response = await fetch(`${backendURL}/api/blogs/blogs`, {
-                method: 'POST',
-                body: formData,
-            });
-
-            console.log('Response Status:', response.status); // Debugging line
-
-            if (response.ok) {
-                alert('Blog added successfully!');
-                setTimeout(() => navigate('/dashboard'), 3000);
-            } else {
-                alert('Failed to add blog');
-            }
-        } catch (error) {
-            console.error('Error:', error);
-            alert('An error occurred while adding the blog');
-        }
-    };
-
+            const result = await addblog(formData);
+            toast.success('Blog adding successfully!');
+            setTimeout(() => navigate('/dashboard'), 3000); 
+          } catch (err) {
+           toast.error('An error occurred while adding the blog. Please try again.');
+          }
+        };
     // Fetch categories on component mount
     useEffect(() => {
         const fetchCategories = async () => {
             try {
-                const response = await fetch(`${backendURL}/api/getallcategories`);
-                const data = await response.json();
-                if (response.ok) {
-                    setCategories(data.categories.map(category => ({
-                        value: category._id,
-                        label: category.name
-                    })));
-                } else {
-                    console.error("Error fetching categories:", data.message);
-                    alert("Error fetching categories");
-                }
+              const categoriesData = await getCategories();
+              if (categoriesData.success) {
+                setCategories(
+                  categoriesData.categories.map((category) => ({
+                    value: category._id,
+                    label: category.name,
+                  }))
+                );
+              } else {
+                console.error("Error fetching categories:", categoriesData.message);
+                alert(categoriesData.message || "Error fetching categories");
+              }
             } catch (error) {
-                console.error("Error fetching categories:", error);
-                alert("Error fetching categories");
+              console.error("Error fetching categories:", error.message);
+              alert("An error occurred while fetching categories. Please try again.");
             }
-        };
+          };
+          
         fetchCategories();
     }, [backendURL]);
 
     return (
         <div>
+            <ToastContainer />
             <div className="w-full p-6 bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-800 dark:border-gray-700">
                 <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
                     <h5 className="text-xl font-bold">Create Blog</h5>
