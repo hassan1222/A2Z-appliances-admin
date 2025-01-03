@@ -5,14 +5,15 @@ import "simple-datatables/dist/style.css";
 import { useNavigate } from 'react-router-dom';
 import { FaEdit } from "react-icons/fa";
 import { getAllBlogs } from '../../service/blogService'
-
 export default function Blogs() {
     const tableRef = useRef(null);
     const navigate = useNavigate();
-
     const [blogs, setBlogs] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [page, setPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [isLoading, setIsLoading] = useState(true);
+    const backendURL = process.env.REACT_APP_BackendURL;
     const [limit, setLimit] = useState(5);
     const backendURL = process.env.REACT_APP_BackendURL;
 
@@ -74,7 +75,6 @@ export default function Blogs() {
             console.error('Error fetching blogs:', error);
         }
     };
-
     const handleDelete = async (blogId) => {
         if (window.confirm('Are you sure you want to delete this blog?')) {
             try {
@@ -83,8 +83,8 @@ export default function Blogs() {
                 });
 
                 if (response.ok) {
+                    setBlogs((prevBlogs) => prevBlogs.filter((blog) => blog._id !== blogId));
                     alert('Blog deleted successfully!');
-                    fetchBlogs(); // Refetch blogs to refresh the table
                 } else {
                     const errorData = await response.json();
                     console.error('Failed to delete blog:', errorData.message);
@@ -98,8 +98,64 @@ export default function Blogs() {
     };
 
     useEffect(() => {
+        const fetchBlogs = async () => {
+            try {
+                const response = await fetch(
+                    `${backendURL}/api/blogs/blogs`
+                );
+
+                const result = await response.json();
+                const blogs = result.blogs || [];
+
+                setBlogs(blogs); // Store blogs for editing/deleting
+
+                const tableData = {
+                    headings: ["Title", "Date Published", "Actions"],
+                    data: blogs.map((blog) => [
+                        blog.title,
+                        new Date(blog.createdAt).toLocaleDateString(),
+                        `<button class="edit-btn" data-id="${blog._id}">
+                            <svg class="w-4 h-4 inline-block" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M4 13v3h3l9-9-3-3L4 13zm12-9l-3-3-2 2 3 3 2-2z"/>
+                            </svg> Edit
+                        </button>
+                        <button class="delete-btn" data-id="${blog._id}">
+                            <svg class="w-4 h-4 inline-block" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M6 6h8v10H6zM5 4h10v2H5z"/>
+                            </svg> Delete
+                        </button>`
+                    ]),
+                };
+
+                if (tableRef.current) {
+                    const dataTable = new DataTable(tableRef.current, {
+                        data: tableData,
+                        searchable: true,
+                        perPageSelect: false,
+                        sortable: true,
+                        perPage:3,
+                    });
+
+                    // Attach event listeners to action buttons
+                    tableRef.current.addEventListener('click', (e) => {
+                        if (e.target.closest('.edit-btn')) {
+                            const blogId = e.target.closest('.edit-btn').dataset.id;
+                            navigate(`/update/${blogId}`);
+                        } else if (e.target.closest('.delete-btn')) {
+                            const blogId = e.target.closest('.delete-btn').dataset.id;
+                            handleDelete(blogId);
+                        }
+                    });
+
+                    return () => dataTable.destroy();
+                }
+            } catch (error) {
+                console.error('Error fetching blogs:', error);
+            }
+        };
+
         fetchBlogs();
-    }, [page, searchQuery]);
+    }, [backendURL, page, searchQuery, navigate]);
 
     return (
         <div>
