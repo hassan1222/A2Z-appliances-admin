@@ -38,8 +38,9 @@ const Setting = () => {
   };
 
   return (
-    <div className="min-h-screen p-6 bg-gray-50">
-      <div className="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-8">
+    <>
+    <div className="w-full p-6 bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-800 dark:border-gray-700">
+      {/* <div className="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-8"> */}
         <h2 className="text-2xl font-bold text-gray-900 mb-6">Account Settings</h2>
         
         {message && (
@@ -107,8 +108,9 @@ const Setting = () => {
             Save Changes
           </button>
         </form>
-      </div>
+      {/* </div> */}
     </div>
+    </>
   );
 };
 

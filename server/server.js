@@ -16,8 +16,8 @@ connectDB();
 app.use(cors());
 
 app.use('/api/auth', authRoutes);
-app.use('/api', categoryRoutes);
-app.use('/api/blogs', blogRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api', blogRoutes);
 app.use('/api', emailRoutes);
 
 app.listen(PORT, () => {
