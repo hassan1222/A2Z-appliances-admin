@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { updateProfile } from '../../service/authService'
+
 
 const Setting = () => {
   const [firstName, setFirstName] = useState('');
@@ -13,29 +15,20 @@ const Setting = () => {
   };
 
   const handleUpdate = async (updatedDetails) => {
-    const token = localStorage.getItem('token');
     try {
-      const response = await fetch(`${backendURL}/api/auth/update`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(updatedDetails),
-      });
-
-      if (response.ok) {
-        const result = await response.json();
+      const result = await updateProfile(updatedDetails);
+      if (result.success) {
         setMessage('Profile updated successfully!');
         // Clear form
         setPassword('');
       } else {
-        setMessage('Failed to update profile. Please try again.');
+        setMessage(result.message || 'Failed to update profile. Please try again.');
       }
     } catch (error) {
       setMessage('Error updating profile. Please check your connection.');
     }
   };
+  
 
   return (
     <>
