@@ -2,13 +2,13 @@ const express = require('express');
 const router = express.Router();
 const { addCategory, getCategories, updateCategory, deleteCategory, getAllCategories } = require('../controllers/categoryController');
 
-router.get('/categories', getCategories);
+router.get('/', getCategories);
 
-router.post('/categories', addCategory);
+router.post('/', addCategory);
 
-router.put('/categories/:categoryId', updateCategory);
+router.put('/:categoryId', updateCategory);
 
-router.delete('/categories/:categoryId', deleteCategory);
+router.delete('/:categoryId', deleteCategory);
 
 router.get('/getallcategories', getAllCategories);
 
