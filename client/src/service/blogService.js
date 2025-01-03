@@ -2,7 +2,7 @@ const BASE_URL = process.env.REACT_APP_BackendURL;
 
 const getAllBlogs = async (page, limit, searchQuery = "", language = "english") => {
   try {
-    const response = await fetch(`${BASE_URL}/api/blogs/blogs?page=${page}&limit=${limit}&search=${searchQuery}&language=${language}`);
+    const response = await fetch(`${BASE_URL}/api/blogs?page=${page}&limit=${limit}&search=${searchQuery}&language=${language}`);
     if (!response.ok) {
         throw new Error(`Failed to fetch blogs: ${response.statusText}`);
       }
@@ -15,4 +15,4 @@ const getAllBlogs = async (page, limit, searchQuery = "", language = "english") 
     }
 };
 
-module.exports = { createBlog,deleteBlog, updateBlog,getAllBlogs,getBlogById};
+module.exports = { getAllBlogs };
