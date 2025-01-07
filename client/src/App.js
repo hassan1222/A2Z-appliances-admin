@@ -10,6 +10,7 @@ import BlogList from './pages/Blogs/Blogs'
 import Category from './pages/Category/Category';
 import ViewBlog from './pages/Blogs/ViewBlog';
 import Profile from './pages/Profile/Setting';
+import Leads from './pages/Leads/leads';
 
 const App = () => {
   return (
@@ -66,6 +67,17 @@ const App = () => {
                 <Layout>
                 <Profile />
                 </Layout>
+            </ProtectedRoute>
+          }
+        />
+    
+        <Route
+          path="/leads"
+          element={
+            <ProtectedRoute>
+              <Layout>
+              <Leads/>
+             </Layout>
             </ProtectedRoute>
           }
         />

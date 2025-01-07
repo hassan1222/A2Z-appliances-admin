@@ -67,7 +67,7 @@ export default function TopNav() {
                     aria-expanded="false"
                     data-dropdown-toggle="dropdown-user"
                   >
-                    {firstName}!
+                    {firstName || 'User'}
                   </button>
                 </div>
                 <div

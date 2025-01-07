@@ -15,9 +15,11 @@ const signInUser = async (email, password) => {
         return { success: false, message: result.message || 'Login failed' };
       }
   
-      return { success: true, token: result.token };
+      return { 
+        ...result,
+        success: true
+      };
     } catch (error) {
-      console.error('Error during sign-in request:', error);
       return { success: false, message: 'An error occurred while signing in' };
     }
   };

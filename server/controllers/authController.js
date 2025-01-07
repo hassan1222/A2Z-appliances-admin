@@ -1,4 +1,3 @@
-
 const User = require('../models/Admin');
 const bcrypt = require('bcryptjs');;
 const jwt = require('jsonwebtoken');
@@ -28,7 +27,11 @@ exports.login = async (req, res) => {
     }
 
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '1h' });
-    res.json({ token });
+    res.json({ 
+      token,
+      firstName: user.firstName,
+      success: true 
+    });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }
