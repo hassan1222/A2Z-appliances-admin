@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import CategoryModal from "../Modal/CategoryModal";
 import { DataTable } from "simple-datatables";
 import { getCategories,deleteCategory,updateCategory,addCategory } from '../../service/categoryService'
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const Category = () => {
   const tableRef = useRef(null);
@@ -115,52 +117,72 @@ const Category = () => {
       if (result.success) {
         fetchCategories();
         setDeleteCategoryModal(false);
+        toast.success('Category deleted successfully!');
       } else {
-        alert(result.message || "Failed to delete category");
+        toast.error(result.message || "Failed to delete category");
       }
     } catch (error) {
       console.error("Error deleting category:", error.message);
-      alert("An error occurred while deleting the category");
+      toast.error("An error occurred while deleting the category");
     }
   };
   
   const handleUpdateCategory = async () => {
-    if (!newCategoryName) return;
+    if (!newCategoryName) {
+      toast.warning('Please enter a category name');
+      return;
+    }
     try {
       const result = await updateCategory(categoryToUpdate._id, newCategoryName);
       if (result.success) {
         fetchCategories();
         setUpdateCategoryModal(false);
         setNewCategoryName("");
+        toast.success('Category updated successfully!');
       } else {
-        alert(result.message || "Failed to update category");
+        toast.error(result.message || "Failed to update category");
       }
     } catch (error) {
       console.error("Error updating category:", error.message);
-      alert("An error occurred while updating the category");
+      toast.error("An error occurred while updating the category");
     }
   };
   
   const handleAddCategory = async () => {
-    if (!newCategoryName) return;
+    if (!newCategoryName) {
+      toast.warning('Please enter a category name');
+      return;
+    }
     try {
       const result = await addCategory(newCategoryName);
       if (result.success) {
         fetchCategories();
         setAddCategoryModal(false);
         setNewCategoryName("");
+        toast.success('Category added successfully!');
       } else {
-        alert(result.message || "Failed to add category");
+        toast.error(result.message || "Failed to add category");
       }
     } catch (error) {
       console.error("Error adding category:", error.message);
-      alert("An error occurred while adding the category");
+      toast.error("An error occurred while adding the category");
     }
   };
   
 
   return (
     <div>
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+      />
       <div className="w-full p-6 bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-800 dark:border-gray-700">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-xl font-bold leading-none text-gray-900">Categories</h1>

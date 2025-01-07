@@ -19,22 +19,17 @@ const Login = () => {
       setLoading(false);
   
       if (result.success) {
-
-        // Store token and firstName in localStorage
         localStorage.setItem('token', result.token);
-        localStorage.setItem('firstName', result.firstName); // Store firstName
-        console.log("user", result);
-        // Navigate to the dashboard or another page
+        localStorage.setItem('firstName', result.firstName);
         navigate('/dashboard');
       } else {
         alert(result.message || 'Login failed. Please try again.');
       }
     } catch (error) {
-      console.error('Error during login:', error);
       alert('An error occurred. Please try again later.');
       setLoading(false);
     }
-};
+  };
 
   
 
