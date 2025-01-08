@@ -70,6 +70,21 @@ const deleteBlog = async (blogId) => {
   }
 };
 
+const getAllBlogsWithParams = async (page = 1, limit = 9,) => {
+  try {
+    const response = await fetch(
+      `${BASE_URL}/api/blogs/blogs/all?page=${page}&limit=${limit}`
+    );
+    
+    if (!response.ok) {
+      throw new Error(`Failed to fetch blogs: ${response.statusText}`);
+    }
+    
+    const result = await response.json();
+    return result; 
+  } catch (error) {
+    throw error;
+  }
+};
 
-
-module.exports = { getAllBlogs,addblog,updateBlog,deleteBlog };
+module.exports = { getAllBlogs,addblog,updateBlog,deleteBlog,getAllBlogsWithParams };
