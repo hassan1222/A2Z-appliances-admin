@@ -7,6 +7,8 @@ export const AuthProvider = ({ children }) => {
 
     const login = (userData) => {
         setUser(userData); 
+        debugger
+        console.log('user data',user)
         localStorage.setItem('user', JSON.stringify(userData)); 
     };
 
