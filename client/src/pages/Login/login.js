@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './login.css';
+import { signInUser } from '../../service/authService'
+
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -13,32 +15,25 @@ const Login = () => {
     e.preventDefault();
     try {
       setLoading(true);
-      const backendURL = process.env.REACT_APP_BackendURL; 
-      const response = await fetch(`${backendURL}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-    
-      const result = await response.json();
+      const result = await signInUser(email, password);
       setLoading(false);
-      console.log('Login result:', result);
-    
-      if (response.ok) {
+  
+      if (result.success) {
         localStorage.setItem('token', result.token);
-        debugger
         // alert('Login successful!');
+        localStorage.setItem('firstName', result.firstName);
+
         navigate('/dashboard');
       } else {
         alert(result.message || 'Login failed. Please try again.');
       }
     } catch (error) {
-      console.error('Error during login:', error);
       alert('An error occurred. Please try again later.');
       setLoading(false);
     }
   };
 
+  
 
   const handleSignUpClick = () => {
     navigate('/signup');

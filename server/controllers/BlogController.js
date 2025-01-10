@@ -1,31 +1,25 @@
 const Blog = require('../models/Blog')
 
 
-const getAllBlogs = async (req, res) => {
-  const { page = 1, limit = 9, search = '' } = req.query;
-
-  try {
-      const query = {
-          $or: [
-              { title: { $regex: search, $options: 'i' } },
-              { tags: { $regex: search, $options: 'i' } }
-          ]
-      };
-
-      const blogs = await Blog.find(query)
-          .sort({ createdAt: -1 })
-          .skip((page - 1) * limit)
-          .limit(limit);
-
-      const totalBlogs = await Blog.countDocuments(query);
-      const totalPages = Math.ceil(totalBlogs / limit);
-
-      res.json({ blogs, totalPages, totalBlogs });
-  } catch (error) {
-      console.error('Error fetching blogs:', error); // Log the error to the console
-      res.status(500).json({ message: 'Error fetching blogs', error: error.message });
-  }
-};
+const GetAllBlogs = async (req, res) => {
+    const { page = 1, limit = 9 } = req.query;
+  
+    try {
+        const blogs = await Blog.find()
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * limit)
+            .limit(limit);
+  
+        const totalBlogs = await Blog.countDocuments();
+        const totalPages = Math.ceil(totalBlogs / limit);
+  
+        res.json({ blogs, totalPages, totalBlogs });
+    } catch (error) {
+        console.error('Error fetching blogs:', error); // Log the error to the console
+        res.status(500).json({ message: 'Error fetching blogs', error: error.message });
+    }
+  };
+  
 
 
 const createBlog = async (req, res) => {
@@ -59,6 +53,17 @@ const createBlog = async (req, res) => {
     }
 };
 
+const getAllBlogs = async (req, res) => {
+    try {
+        // You can sort by any field, here we are sorting by `createdAt` in descending order
+        const blogs = await Blog.find().sort({ createdAt: -1 });
+
+        res.status(200).json({ message: 'Blogs retrieved successfully!', blogs });
+    } catch (error) {
+        console.error('Error retrieving blogs:', error);
+        res.status(500).json({ message: 'Error retrieving blogs', error: error.message });
+    }
+};
 
 
 const updateBlog = async (req, res) => {
@@ -134,4 +139,4 @@ const getBlogById = async (req, res) => {
     }
   };
   
-  module.exports = { createBlog,deleteBlog, updateBlog,getAllBlogs,getBlogById};
+  module.exports = { createBlog,deleteBlog, updateBlog,getAllBlogs,getBlogById,GetAllBlogs};
