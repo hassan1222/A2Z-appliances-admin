@@ -1,20 +1,24 @@
 const mongoose = require('mongoose');
 
-const Schema = mongoose.Schema();
 
-const blogSchema = Schema({
+const blogSchema = mongoose.Schema({
     title: {
         type: String,
         required: true,
       },
-     category: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Category",
-     },
+      categories: [{ type: String }],
+      
      description:{
         type: String,
         required: true,
      },
+    fullContent: {
+       type: String, 
+       required: true 
+   },
+    headerImage: { 
+      type: String, 
+    },
      metaTitle :{
         type: String,
         required: true,
@@ -23,22 +27,11 @@ const blogSchema = Schema({
         type: String,
         required: true,
      },
-     metaKeyword :{
-        type: String,
-        required: true,
-     },
-     createdAt: {
-        type: Date,
-        default: Date.now,
-      },
-      updatedAt: {
-        type: Date,
-        default: Date.now,
-      }, 
-},
-{
-    timestamps: true,
-  }
+     metaKeyword: {
+      type: [String],
+      required: true
+    },    
+},{  timestamps: true,}
 )
 
 module.exports = mongoose.model("Blog", blogSchema);
