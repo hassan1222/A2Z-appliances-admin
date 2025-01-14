@@ -20,7 +20,9 @@ const Login = () => {
   
       if (result.success) {
         localStorage.setItem('token', result.token);
+        // alert('Login successful!');
         localStorage.setItem('firstName', result.firstName);
+
         navigate('/dashboard');
       } else {
         alert(result.message || 'Login failed. Please try again.');
