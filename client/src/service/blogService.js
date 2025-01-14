@@ -87,4 +87,4 @@ const getAllBlogsWithParams = async (page = 1, limit = 9,) => {
   }
 };
 
-module.exports = { getAllBlogs,addblog,updateBlog,deleteBlog,getAllBlogsWithParams };
+export { getAllBlogs,addblog,updateBlog,deleteBlog,getAllBlogsWithParams };
