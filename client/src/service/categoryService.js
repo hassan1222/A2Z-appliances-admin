@@ -77,4 +77,4 @@ const getCategories = async () => {
   };
   
   
-  module.exports = { getCategories,deleteCategory,updateCategory,addCategory };
+  export{ getCategories,deleteCategory,updateCategory,addCategory };

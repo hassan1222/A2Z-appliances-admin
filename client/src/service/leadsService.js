@@ -16,4 +16,4 @@ const getLeads = async () => {
   }
 };
 
-module.exports = { getLeads }; 
+export { getLeads }; 

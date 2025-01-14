@@ -23,27 +23,14 @@ const AddBlog = () => {
     const navigate = useNavigate();
     const backendURL = process.env.REACT_APP_BackendURL;
 
-    // Handle header image change
-     const handleHeaderImageChange = (e) => {
-                const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    const img = new Image();
-                    reader.onload = (event) => {
-                        img.onload = () => {
-                            if (img.width === 1270 && img.height === 400) {
-                                setIsImageValid(true);
-                                setHeaderImage(file);
-                            } else {
-                                setIsImageValid(false);
-                                toast.error('Image must be exactly 1270x400 pixels!');
-                            }
-                        };
-                        img.src = event.target.result;
-                    };
-                    reader.readAsDataURL(file);
-                }
-            };
+    // Simplified header image change handler
+    const handleHeaderImageChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setHeaderImage(file);
+            setIsImageValid(true); // Always set to true since we're removing validation
+        }
+    };
 
     // Handle form submission
     const handleSubmit = async (e) => {
@@ -168,18 +155,13 @@ const AddBlog = () => {
 
                     <div className="mb-6">
                         <label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                            Header Image (1270x400)
+                            Header Image
                         </label>
                         <input
                             type="file"
                             onChange={handleHeaderImageChange}
                             className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400"
                         />
-                        {!isImageValid && headerImage && (
-                            <p className="mt-1 text-sm text-red-600">
-                                Image must be exactly 1270x400 pixels
-                            </p>
-                        )}
                     </div>
 
                     <div className="border-t border-gray-200 pt-6">
