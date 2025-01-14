@@ -50,4 +50,4 @@ const signInUser = async (email, password) => {
   };
   
 
-  module.exports = { signInUser,updateProfile };
+export { signInUser, updateProfile };
