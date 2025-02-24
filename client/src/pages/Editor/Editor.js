@@ -50,42 +50,35 @@ const Editor = ({ setEditorContent, initialContent }) => {
     });
   }, [quill, initialContent, setEditorContent]);
 
-  // Handle link submission
-  const handleLinkSubmit = (url, isNofollow) => {
+  const handleLinkSubmit = (url, isNofollow, linkText) => {
     if (url && quill) {
-      const range = quill.getSelection(); // Get the selected text range
-  
-      if (range) {
-        quill.format('link', url); // Format the selected text as a link
-        setTimeout(() => {
-          const [linkElement] = quill.container.querySelectorAll(`a[href="${url}"]`);
-          if (linkElement) {
-            // Set or remove 'rel' attribute based on isNofollow
-            if (isNofollow) {
-              linkElement.setAttribute('rel', 'nofollow');
-            } else {
-              linkElement.removeAttribute('rel'); // Remove 'rel' attribute for dofollow links
-            }
-            linkElement.setAttribute('target', '_blank'); // Open in a new tab
-          }
-        }, 0);
+      const range = quill.getSelection();
+      
+      if (range && range.length > 0) {
+        // If text is selected, format it as a link
+        quill.format('link', url);
       } else {
-        const index = quill.getLength(); // If no text is selected, insert the link at the end
-        quill.insertText(index, url, { link: url });
-        setTimeout(() => {
-          const [newLink] = quill.container.querySelectorAll(`a[href="${url}"]`);
-          if (newLink) {
-            if (isNofollow) {
-              newLink.setAttribute('rel', 'nofollow');
-            } else {
-              newLink.removeAttribute('rel'); // Remove 'rel' for dofollow
-            }
-            newLink.setAttribute('target', '_blank');
-          }
-        }, 0);
+        // If no text is selected, insert the link text
+        const index = range ? range.index : quill.getLength();
+        quill.insertText(index, linkText || url, { link: url });
       }
+  
+      // Set link attributes after a brief delay
+      setTimeout(() => {
+        const [linkElement] = quill.container.querySelectorAll(`a[href="${url}"]`);
+        if (linkElement) {
+          // Apply appropriate rel attributes
+          if (isNofollow) {
+            linkElement.setAttribute('rel', 'nofollow');
+          } else {
+            linkElement.setAttribute('rel', 'noopener noreferrer'); // Dofollow with security attributes
+          }
+          linkElement.setAttribute('target', '_blank'); // Open in a new tab
+        }
+      }, 0);
     }
   };
+  
 
   // Reapply initialContent if it changes after Quill has been initialized
   useEffect(() => {
@@ -128,8 +121,15 @@ const Editor = ({ setEditorContent, initialContent }) => {
           <button className="ql-script" value="super"></button>
         </span>
         <span className="ql-formats">
-          <button className="ql-header" value="1"></button>
-          <button className="ql-header" value="2"></button>
+          <select className="ql-header">
+            <option value="">Normal</option>
+            <option value="1">Heading 1</option>
+            <option value="2">Heading 2</option>
+            <option value="3">Heading 3</option>
+            <option value="4">Heading 4</option>
+            <option value="5">Heading 5</option>
+            <option value="6">Heading 6</option>
+          </select>
           <button className="ql-blockquote"></button>
           <button className="ql-code-block"></button>
         </span>

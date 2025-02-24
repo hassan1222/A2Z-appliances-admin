@@ -1,48 +1,149 @@
 const Blog = require('../models/Blog')
 
+const getBlogBySlug = async (req, res) => {
+    let { slug } = req.params;
 
-const GetAllBlogs = async (req, res) => {
-    const { page = 1, limit = 9 } = req.query;
-  
     try {
-        const blogs = await Blog.find()
+        // Normalize the slug for comparison (replace spaces with hyphens)
+        const normalizedSlug = slug.replace(/-/g, ' '); // Convert dashes to spaces
+
+        // Find the blog using case-insensitive search
+        const blog = await Blog.findOne({ slug: { $regex: new RegExp(`^${normalizedSlug}$`, 'i') } });
+
+        if (!blog) {
+            return res.status(404).json({ message: 'Blog not found' });
+        }
+
+        return res.status(200).json(blog);
+    } catch (error) {
+        console.error('Error fetching blog by slug:', error);
+        return res.status(500).json({ message: 'Server Error' });
+    }
+};
+const GetAllBlogs = async (req, res) => {
+    const { page = 1, limit = 4, search = "" } = req.query;
+
+    try {
+        let searchQuery;
+        
+        if (search) {
+            searchQuery = {
+                $and: [
+                    { publish: true },
+                    {
+                        $or: [
+                            { title: { $regex: search, $options: 'i' } },
+                            { categories: { $regex: search, $options: 'i' } }
+                        ]
+                    }
+                ]
+            };
+        } else {
+            searchQuery = { publish: true };
+        }
+
+        let blogs;
+        let totalBlogs;
+
+        if (search) {
+            blogs = await Blog.find(searchQuery)
+                .select("title createdAt publish title slug description headerImage")
+                .sort({ createdAt: -1 });
+
+            totalBlogs = blogs.length;
+        } else {
+            // Apply pagination only when search is empty
+            blogs = await Blog.find(searchQuery)
+                .select("title createdAt publish title slug description headerImage")
+                .sort({ createdAt: -1 })
+                .skip((page - 1) * limit)
+                .limit(parseInt(limit));
+
+            totalBlogs = await Blog.countDocuments(searchQuery);
+        }
+
+        const totalPages = search ? 1 : Math.ceil(totalBlogs / limit);
+
+        res.json({ blogs, totalPages, totalBlogs });
+    } catch (error) {
+        console.error("Error fetching blogs:", error);
+        res.status(500).json({ message: "Error fetching blogs", error: error.message });
+    }
+};
+
+const getBlogs = async (req, res) => {
+    const { page = 1, limit = 4, search = '', language = '' } = req.query;
+
+    try {
+        const query = {
+            $and: [
+                {
+                    $or: [
+                        { title: { $regex: search, $options: 'i' } },
+                        { tags: { $regex: search, $options: 'i' } }
+                    ]
+                }
+            ]
+        };
+
+        // Apply language filter 
+        if (language) {
+            query.$and.push({ language: { $regex: new RegExp(language, 'i') } });
+        }
+
+        const blogs = await Blog.find(query)
             .sort({ createdAt: -1 })
             .skip((page - 1) * limit)
-            .limit(limit);
-  
-        const totalBlogs = await Blog.countDocuments();
+            .limit(limit)
+            .select('title createdAt publish '); // Only fetch title and createdAt
+
+        const totalBlogs = await Blog.countDocuments(query);
         const totalPages = Math.ceil(totalBlogs / limit);
-  
+
         res.json({ blogs, totalPages, totalBlogs });
     } catch (error) {
         console.error('Error fetching blogs:', error); // Log the error to the console
         res.status(500).json({ message: 'Error fetching blogs', error: error.message });
     }
-  };
-  
+};
+
 
 
 const createBlog = async (req, res) => {
     try {
         const { 
-            title, description, fullContent, 
-            metaTitle, metaDescription, metaKeywords, categories 
+            title, slug, description, fullContent, 
+            metaTitle, metaDescription, metaKeywords, categories, alt, publish 
         } = req.body;
 
-        const processedMetaKeywords = metaKeywords ? 
-            metaKeywords.split(',').map(tag => tag.trim()) : [];  
+        if (!slug) {
+            return res.status(400).json({ message: "Slug is required" });
+        }
+
+        // Ensure the slug is unique
+        const existingBlog = await Blog.findOne({ slug });
+        if (existingBlog) {
+            return res.status(400).json({ message: "Slug must be unique" });
+        }
+
+        const processedMetaKeywords = metaKeywords 
+            ? metaKeywords.split(',').map(tag => tag.trim()) 
+            : [];  
 
         const categoryLabels = Array.isArray(categories) ? categories : JSON.parse(categories);
 
         const newBlog = new Blog({
             title,
+            slug,  // Now explicitly provided in the request
             description,
             fullContent,
             metaTitle,
             metaDescription,
             metaKeyword: processedMetaKeywords,  
             headerImage: req.file ? req.file.location : null,
+            alt: alt || '', // Default to empty string if not provided
             categories: categoryLabels,
+            publish: publish !== undefined ? publish : false, // Default to false
         });
 
         await newBlog.save();
@@ -53,47 +154,46 @@ const createBlog = async (req, res) => {
     }
 };
 
-const getAllBlogs = async (req, res) => {
-    try {
-        // You can sort by any field, here we are sorting by `createdAt` in descending order
-        const blogs = await Blog.find().sort({ createdAt: -1 });
-
-        res.status(200).json({ message: 'Blogs retrieved successfully!', blogs });
-    } catch (error) {
-        console.error('Error retrieving blogs:', error);
-        res.status(500).json({ message: 'Error retrieving blogs', error: error.message });
-    }
-};
 
 
 const updateBlog = async (req, res) => {
     try {
         const { id } = req.params;
-        const {
-            title, description, fullContent, 
-            metaTitle, metaDescription, metaKeywords, categories
+        const { 
+            title, slug, description, fullContent, 
+            metaTitle, metaDescription, metaKeywords, categories, alt, publish 
         } = req.body;
 
         const updatedData = {};
 
         if (title) updatedData.title = title;
+        if (slug) {
+            const existingBlog = await Blog.findOne({ slug, _id: { $ne: id } });
+            if (existingBlog) {
+                return res.status(400).json({ message: 'Slug must be unique' });
+            }
+            updatedData.slug = slug;
+        }
         if (description) updatedData.description = description;
         if (fullContent) updatedData.fullContent = fullContent;
         if (metaTitle) updatedData.metaTitle = metaTitle;
         if (metaDescription) updatedData.metaDescription = metaDescription;
+        if (publish !== undefined) updatedData.publish = publish; // Handle publish status update
 
         if (metaKeywords) {
             updatedData.metaKeyword = metaKeywords.split(',').map(keyword => keyword.trim());
         }
 
         if (categories) {
-            updatedData.categories = Array.isArray(categories)
-                ? categories
-                : JSON.parse(categories); 
+            updatedData.categories = Array.isArray(categories) ? categories : JSON.parse(categories);
         }
 
         if (req.file) {
-            updatedData.headerImage = req.file.location; 
+            updatedData.headerImage = req.file.location;
+        }
+
+        if (alt) {
+            updatedData.alt = alt;
         }
 
         const updatedBlog = await Blog.findByIdAndUpdate(id, updatedData, { new: true });
@@ -108,6 +208,7 @@ const updateBlog = async (req, res) => {
         res.status(500).json({ message: 'Error updating blog', error: error.message });
     }
 };
+
 
 
 const getBlogById = async (req, res) => {
@@ -139,4 +240,27 @@ const getBlogById = async (req, res) => {
     }
   };
   
-  module.exports = { createBlog,deleteBlog, updateBlog,getAllBlogs,getBlogById,GetAllBlogs};
+
+
+  const togglePublish = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const blog = await Blog.findById(id);
+
+        if (!blog) {
+            return res.status(404).json({ message: 'Blog not found' });
+        }
+
+        blog.publish = !blog.publish; // Toggle the publish status
+        await blog.save();
+
+        res.status(200).json({ message: `Blog ${blog.publish ? 'published' : 'unpublished'} successfully`, blog });
+    } catch (error) {
+        console.error('Error toggling publish status:', error);
+        res.status(500).json({ message: 'Error toggling publish status', error: error.message });
+    }
+};
+  module.exports = { createBlog,deleteBlog, updateBlog,getBlogById,GetAllBlogs, togglePublish, 
+    getBlogs,
+    getBlogBySlug,
+};

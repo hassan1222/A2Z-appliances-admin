@@ -1,37 +1,44 @@
 const mongoose = require('mongoose');
 
-
-const blogSchema = mongoose.Schema({
+const blogSchema = mongoose.Schema(
+  {
     title: {
-        type: String,
-        required: true,
-      },
-      categories: [{ type: String }],
-      
-     description:{
-        type: String,
-        required: true,
-     },
-    fullContent: {
-       type: String, 
-       required: true 
-   },
-    headerImage: { 
-      type: String, 
+      type: String,
+      required: true,
     },
-     metaTitle :{
-        type: String,
-        required: true,
-     },
-     metaDescription :{
-        type: String,
-        required: true,
-     },
-     metaKeyword: {
+    slug: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+    categories: [{ type: String }],
+    description: {
+      type: String,
+    },
+    fullContent: {
+      type: String,
+    },
+    headerImage: {
+      type: String,
+    },
+    alt: {
+      type: String,
+    },
+    publish: {
+      type: Boolean,
+      default: false,
+    },
+    metaTitle: {
+      type: String,
+    },
+    metaDescription: {
+      type: String,
+    },
+    metaKeyword: {
       type: [String],
-      required: true
-    },    
-},{  timestamps: true,}
-)
+    },
+  },
+  { timestamps: true }
+);
 
-module.exports = mongoose.model("Blog", blogSchema);
+module.exports = mongoose.model('Blog', blogSchema);

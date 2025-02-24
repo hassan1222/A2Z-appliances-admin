@@ -1,240 +1,267 @@
-import { useEffect, useState, useRef } from "react";
-import "simple-datatables/dist/style.css";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import CategoryModal from "../Modal/CategoryModal";
-import { DataTable } from "simple-datatables";
-import { getCategories,deleteCategory,updateCategory,addCategory } from '../../service/categoryService'
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { 
+  getCategories, 
+  deleteCategory, 
+  updateCategory, 
+  addCategory 
+} from '../../service/categoryService';
 
-const Category = () => {
-  const tableRef = useRef(null);
-  const navigate = useNavigate();
-  const backendURL = process.env.REACT_APP_BackendURL;
+const Categories = () => {
+    const navigate = useNavigate();
+    const [categories, setCategories] = useState([]);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalCategories, setTotalCategories] = useState(0);
+    const [isLoading, setIsLoading] = useState(true);
+    const [deleteCategoryModal, setDeleteCategoryModal] = useState(false);
+    const [updateCategoryModal, setUpdateCategoryModal] = useState(false);
+    const [addCategoryModal, setAddCategoryModal] = useState(false);
+    const [categoryToDelete, setCategoryToDelete] = useState(null);
+    const [categoryToUpdate, setCategoryToUpdate] = useState(null);
+    const [newCategoryName, setNewCategoryName] = useState("");
 
-  const [categories, setCategories] = useState([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [isLoading, setIsLoading] = useState(true);
-  const [addCategoryModal, setAddCategoryModal] = useState(false);
-  const [deleteCategoryModal, setDeleteCategoryModal] = useState(false);
-  const [updateCategoryModal, setUpdateCategoryModal] = useState(false);
-  const [categoryToDelete, setCategoryToDelete] = useState(null);
-  const [categoryToUpdate, setCategoryToUpdate] = useState(null);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [dataTableInstance, setDataTableInstance] = useState(null);
-
-  const fetchCategories = async () => {
-    setIsLoading(true);
-    try {
-      const response = await getCategories();
-      if (response.success) {
-        setCategories(response.categories);  // Set categories from the API
-        setTotalPages(response.totalPages);  // Ensure pagination is set correctly
-      } else {
-        console.error("Failed to fetch categories:", response.message);
-      }
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  
-
-  useEffect(() => {
-    fetchCategories();
-  }, [page, searchQuery, backendURL]);
-  useEffect(() => {
-    if (categories.length > 0 && tableRef.current) {
-      // Destroy the previous DataTable instance (if any)
-      if (dataTableInstance) {
-        dataTableInstance.destroy();
-      }
-  
-      // Prepare data for the DataTable
-      const tableData = categories.map((category, index) => [
-        index + 1,
-        category.name,
-        new Date(category.createdAt).toLocaleDateString(),
-        `<div className="flex justify-center">
-          <a class="edit-btn text-black-700 cursor-pointer" data-id="${category._id}">
-            <svg class="w-8 h-8 inline-block" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path d="M15.232 3.232a2.5 2.5 0 013.536 0l1.768 1.768a2.5 2.5 0 010 3.536l-10.5 10.5a2 2 0 01-1.062.561l-4.5.75a.5.5 0 01-.588-.588l.75-4.5a2 2 0 01.561-1.062l10.5-10.5zm2.121 1.414a.5.5 0 00-.707 0l-10.5 10.5a.5.5 0 00-.14.265l-.561 3.371 3.371-.561a.5.5 0 00.265-.14l10.5-10.5a.5.5 0 000-.707l-1.768-1.768zm-9.646 13.95a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"></path>
-            </svg>
-          </a>
-          <a class="delete-btn text-red-700 cursor-pointer" data-id="${category._id}">
-            <svg class="w-8 h-8 inline-block" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M6 6h8v10H6zM5 4h10v2H5z"/>
-            </svg>
-          </a>
-        </div>`
-      ]);
-  
-      // Initialize a new DataTable instance
-      const newDataTable = new DataTable(tableRef.current, {
-        data: {
-          headings: ["#", "Name", "Created At", "Actions"],
-          data: tableData,
-        },
-        searchable: true,
-        perPageSelect: false,
-        perPage: 6,
-        sortable: true,
-      });
-  
-      // Save the new DataTable instance
-      setDataTableInstance(newDataTable);
-  
-      // Event delegation for edit and delete buttons
-      tableRef.current.addEventListener("click", (e) => {
-        const editButton = e.target.closest(".edit-btn");
-        const deleteButton = e.target.closest(".delete-btn");
-  
-        if (editButton) {
-          const categoryId = editButton.getAttribute("data-id");
-          const category = categories.find(c => c._id === categoryId);
-          setCategoryToUpdate(category);
-          setNewCategoryName(category.name);
-          setUpdateCategoryModal(true);
+    // Fetch categories with pagination and search
+    const fetchCategories = async (page = 1) => {
+        setIsLoading(true);
+        try {
+            const response = await getCategories(
+                searchTerm ? undefined : page, 
+                searchTerm ? undefined : 3, 
+                searchTerm
+            );
+    
+            setCategories(response.categories);
+            setTotalPages(response.totalPages);
+            setTotalCategories(response.totalCategories || response.categories.length);
+        } catch (error) {
+            toast.error("Failed to fetch categories");
+            console.error("Error fetching categories:", error);
         }
-  
-        if (deleteButton) {
-          const categoryId = deleteButton.getAttribute("data-id");
-          const category = categories.find(c => c._id === categoryId);
-          setCategoryToDelete(category);
-          setDeleteCategoryModal(true);
+        setIsLoading(false);
+    };
+    
+    useEffect(() => {
+        fetchCategories(currentPage);
+    }, [currentPage, searchTerm]);
+
+    const handleAddCategory = async () => {
+        if (!newCategoryName) {
+            toast.warning('Please enter a category name');
+            return;
         }
-      });
-  
-    }
-  }, [categories]);  
+        try {
+            const result = await addCategory(newCategoryName);
+            if (result.success) {
+                fetchCategories(currentPage);
+                setAddCategoryModal(false);
+                setNewCategoryName("");
+                toast.success('Category added successfully!');
+            } else {
+                toast.error(result.message || "Failed to add category");
+            }
+        } catch (error) {
+            console.error("Error adding category:", error.message);
+            toast.error("An error occurred while adding the category");
+        }
+    };
 
-  const handleDeleteCategory = async () => {
-    try {
-      const result = await deleteCategory(categoryToDelete._id);
-      if (result.success) {
-        fetchCategories();
-        setDeleteCategoryModal(false);
-        toast.success('Category deleted successfully!');
-      } else {
-        toast.error(result.message || "Failed to delete category");
-      }
-    } catch (error) {
-      console.error("Error deleting category:", error.message);
-      toast.error("An error occurred while deleting the category");
-    }
-  };
-  
-  const handleUpdateCategory = async () => {
-    if (!newCategoryName) {
-      toast.warning('Please enter a category name');
-      return;
-    }
-    try {
-      const result = await updateCategory(categoryToUpdate._id, newCategoryName);
-      if (result.success) {
-        fetchCategories();
-        setUpdateCategoryModal(false);
-        setNewCategoryName("");
-        toast.success('Category updated successfully!');
-      } else {
-        toast.error(result.message || "Failed to update category");
-      }
-    } catch (error) {
-      console.error("Error updating category:", error.message);
-      toast.error("An error occurred while updating the category");
-    }
-  };
-  
-  const handleAddCategory = async () => {
-    if (!newCategoryName) {
-      toast.warning('Please enter a category name');
-      return;
-    }
-    try {
-      const result = await addCategory(newCategoryName);
-      if (result.success) {
-        fetchCategories();
-        setAddCategoryModal(false);
-        setNewCategoryName("");
-        toast.success('Category added successfully!');
-      } else {
-        toast.error(result.message || "Failed to add category");
-      }
-    } catch (error) {
-      console.error("Error adding category:", error.message);
-      toast.error("An error occurred while adding the category");
-    }
-  };
-  
+    const handleUpdateCategory = async () => {
+        if (!newCategoryName) {
+            toast.warning('Please enter a category name');
+            return;
+        }
+        try {
+            const result = await updateCategory(categoryToUpdate._id, newCategoryName);
+            if (result.success) {
+                fetchCategories(currentPage);
+                setUpdateCategoryModal(false);
+                setNewCategoryName("");
+                toast.success('Category updated successfully!');
+            } else {
+                toast.error(result.message || "Failed to update category");
+            }
+        } catch (error) {
+            console.error("Error updating category:", error.message);
+            toast.error("An error occurred while updating the category");
+        }
+    };
 
-  return (
-    <div>
-      <ToastContainer
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar={false}
-        newestOnTop={false}
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-      />
-      <div className="w-full p-6 bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-800 dark:border-gray-700">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-xl font-bold leading-none text-gray-900">Categories</h1>
-          <button
-            onClick={() => setAddCategoryModal(true)}
-            className="inline-flex items-center px-3 py-2 text-sm font-medium text-center text-white bg-green-700 rounded-lg hover:bg-green-800 focus:ring-4 focus:ring-green-300"
-          >
-            <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fillRule="evenodd"
-                d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
-                clipRule="evenodd"
-              />
-            </svg>
-            Add
-          </button>
+    const handleDeleteCategory = async () => {
+        try {
+            const result = await deleteCategory(categoryToDelete._id);
+            if (result.success) {
+                fetchCategories(currentPage);
+                setDeleteCategoryModal(false);
+                toast.success('Category deleted successfully!');
+            } else {
+                toast.error(result.message || "Failed to delete category");
+            }
+        } catch (error) {
+            console.error("Error deleting category:", error.message);
+            toast.error("An error occurred while deleting the category");
+        }
+    };
+
+    const renderPagination = () => (
+        <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3 sm:px-6">
+            <div className="flex flex-1 justify-between sm:hidden">
+                <button
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                    className="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                    Previous
+                </button>
+                <button
+                    onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                    disabled={currentPage === totalPages}
+                    className="relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                    Next
+                </button>
+            </div>
+            <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+                <p className="text-sm text-gray-700">
+                    Showing <span className="font-medium">{categories.length}</span> of{" "}
+                    <span className="font-medium">{totalCategories}</span> results
+                </p>
+                <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                        <button
+                            key={page}
+                            onClick={() => setCurrentPage(page)}
+                            className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold ${
+                                currentPage === page
+                                    ? "z-10 bg-indigo-600 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                                    : "text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:outline-offset-0"
+                            }`}
+                        >
+                            {page}
+                        </button>
+                    ))}
+                </nav>
+            </div>
         </div>
-        <table id="category-table" ref={tableRef}>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Name</th>
-              <th>Created At</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
+    );
 
-      <CategoryModal
-        show={addCategoryModal || updateCategoryModal}
-        onClose={() => {
-          setAddCategoryModal(false);
-          setUpdateCategoryModal(false);
-        }}
-        title={addCategoryModal ? "Add New Category" : "Update Category"}
-        actionButtonText={addCategoryModal ? "Add" : "Update"}
-        categoryName={newCategoryName}
-        setCategoryName={setNewCategoryName}
-        onAction={addCategoryModal ? handleAddCategory : handleUpdateCategory}
-      />
+    return (
+        <div className="p-4">
+            <ToastContainer />
+            <div className="bg-white dark:bg-gray-800 relative shadow-md sm:rounded-lg overflow-hidden">
+                <div className="flex flex-col md:flex-row items-center justify-between space-y-3 md:space-y-0 md:space-x-4 p-4">
+                    <div className="w-full md:w-1/2">
+                        <form className="flex items-center">
+                            <label htmlFor="simple-search" className="sr-only">Search</label>
+                            <div className="relative w-full">
+                                <input
+                                    type="text"
+                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full pl-10 p-2 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500"
+                                    placeholder="Search categories"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
+                        </form>
+                    </div>
+                    <button
+                        onClick={() => setAddCategoryModal(true)}
+                        className="text-white bg-primary-700 hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 font-medium rounded-lg text-sm px-4 py-2"
+                    >
+                        Add Category
+                    </button>
+                </div>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                        <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                            <tr>
+                                <th scope="col" className="px-4 py-4">#</th>
+                                <th scope="col" className="px-4 py-4">Name</th>
+                                <th scope="col" className="px-4 py-4">Created At</th>
+                                <th scope="col" className="px-4 py-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {isLoading ? (
+                                <tr>
+                                    <td colSpan="4" className="text-center py-4">Loading...</td>
+                                </tr>
+                            ) : categories.map((category, index) => (
+                                <tr 
+                                    key={category._id} 
+                                    className="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600"
+                                >
+                                    <td className="px-4 py-3">
+                                        {(currentPage - 1) * 6 + index + 1}
+                                    </td>
+                                    <td className="px-4 py-3 font-medium text-gray-900 whitespace-nowrap dark:text-white">
+                                        {category.name}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        {new Date(category.createdAt).toLocaleDateString()}
+                                    </td>
+                                    <td className="px-4 py-3 flex items-center gap-2">
+                                        <button 
+                                            onClick={() => {
+                                                setCategoryToUpdate(category);
+                                                setNewCategoryName(category.name);
+                                                setUpdateCategoryModal(true);
+                                            }} 
+                                            className="text-blue-600 hover:text-blue-900"
+                                        >
+                                            ✏️
+                                        </button>
+                                        <button 
+                                            onClick={() => {
+                                                setCategoryToDelete(category);
+                                                setDeleteCategoryModal(true);
+                                            }} 
+                                            className="text-red-600 hover:text-red-900"
+                                        >
+                                            🗑️
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                {renderPagination()}
+            </div>
 
-      <CategoryModal
-        show={deleteCategoryModal}
-        onClose={() => setDeleteCategoryModal(false)}
-        title="Delete Category"
-        isDeleteModal={true}
-        onDelete={handleDeleteCategory}
-      />
-    </div>
-  );
+            <CategoryModal
+                show={addCategoryModal}
+                onClose={() => setAddCategoryModal(false)}
+                title="Add New Category"
+                actionButtonText="Add"
+                categoryName={newCategoryName}
+                setCategoryName={setNewCategoryName}
+                onAction={handleAddCategory}
+            />
+
+            <CategoryModal
+                show={updateCategoryModal}
+                onClose={() => setUpdateCategoryModal(false)}
+                title="Update Category"
+                actionButtonText="Update"
+                categoryName={newCategoryName}
+                setCategoryName={setNewCategoryName}
+                onAction={handleUpdateCategory}
+            />
+
+            <CategoryModal
+                show={deleteCategoryModal}
+                onClose={() => setDeleteCategoryModal(false)}
+                title="Delete Category"
+                isDeleteModal={true}
+                onDelete={handleDeleteCategory}
+            />
+        </div>
+    );
 };
 
-export default Category;
+export default Categories;
