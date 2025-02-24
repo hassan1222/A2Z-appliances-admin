@@ -47,14 +47,14 @@ const GetAllBlogs = async (req, res) => {
 
         if (search) {
             blogs = await Blog.find(searchQuery)
-                .select("title createdAt publish title slug description headerImage")
+                .select("title createdAt publish title slug description headerImage categories")
                 .sort({ createdAt: -1 });
 
             totalBlogs = blogs.length;
         } else {
             // Apply pagination only when search is empty
             blogs = await Blog.find(searchQuery)
-                .select("title createdAt publish title slug description headerImage")
+                .select("title createdAt publish title slug description headerImage categories")
                 .sort({ createdAt: -1 })
                 .skip((page - 1) * limit)
                 .limit(parseInt(limit));
