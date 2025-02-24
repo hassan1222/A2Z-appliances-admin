@@ -1,20 +1,31 @@
 const BASE_URL = process.env.REACT_APP_BackendURL;
 
-const getCategories = async () => {
-    try {
-      const response = await fetch(`${BASE_URL}/api/categories/getallcategories`);
+const getCategories = async (page = 1, limit = 4, searchTerm = '') => {
+  try {
+      // Construct query parameters
+      const params = new URLSearchParams();
+      if (page) params.append('page', page);
+      if (limit) params.append('limit', limit);
+      if (searchTerm) params.append('search', searchTerm);
+
+      const response = await fetch(`${BASE_URL}/api/categories/getallcategories?${params}`);
       const data = await response.json();
-  
+
       if (!response.ok) {
-        throw new Error(data.message || "Failed to fetch categories");
+          throw new Error(data.message || "Failed to fetch categories");
       }
-  
-      return { success: true, categories: data.categories };
-    } catch (error) {
+
+      return { 
+          success: true, 
+          categories: data.categories,
+          totalPages: data.totalPages,
+          totalCategories: data.totalCategories
+      };
+  } catch (error) {
       console.error("Error in getCategories function:", error.message);
       return { success: false, message: error.message };
-    }
-  };
+  }
+};
 
   const deleteCategory = async (categoryId) => {
     try {

@@ -2,216 +2,212 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Editor from '../Editor/Editor';
 import Select from 'react-select';
-import { addblog } from '../../service/blogService'
-import { getCategories } from '../../service/categoryService'
+import { addblog } from '../../service/blogService';
+import { getCategories } from '../../service/categoryService';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
-
 const AddBlog = () => {
     const [title, setTitle] = useState('');
-    const [description, setdescription] = useState('');
+    const [slug, setSlug] = useState('');
+    const [description, setDescription] = useState('');
     const [fullContent, setFullContent] = useState('');
     const [headerImage, setHeaderImage] = useState(null);
+    const [alt, setAlt] = useState('');
     const [metaTitle, setMetaTitle] = useState('');
     const [metaDescription, setMetaDescription] = useState('');
     const [metaKeywords, setMetaKeywords] = useState('');
     const [categories, setCategories] = useState([]);
     const [selectedCategories, setSelectedCategories] = useState([]);
-    const [isImageValid, setIsImageValid] = useState(false);
+    const [publish, setPublish] = useState(false);
 
     const navigate = useNavigate();
-    const backendURL = process.env.REACT_APP_BackendURL;
 
-    // Simplified header image change handler
+    // Handle file selection for header image
     const handleHeaderImageChange = (e) => {
         const file = e.target.files[0];
-        if (file) {
-            setHeaderImage(file);
-            setIsImageValid(true); // Always set to true since we're removing validation
-        }
+        setHeaderImage(file || null);
     };
 
     // Handle form submission
     const handleSubmit = async (e) => {
         e.preventDefault();
-        console.log("Form Submitted!"); // Debugging line
 
-        // Check for required fields
-        if (!title || !description || !fullContent || selectedCategories.length === 0) {
+        if (!title || !slug || !description || !fullContent || selectedCategories.length === 0) {
             toast.error('Please fill in all required fields!');
             return;
         }
 
         const formData = new FormData();
         formData.append('title', title);
+        formData.append('slug', slug);
         formData.append('description', description);
         formData.append('fullContent', fullContent);
         formData.append('metaTitle', metaTitle);
         formData.append('metaDescription', metaDescription);
         formData.append('metaKeywords', metaKeywords);
-        formData.append('headerImage', headerImage);
+        formData.append('alt', alt);
+        formData.append('publish', publish);
         formData.append('categories', JSON.stringify(selectedCategories.map(category => category.label)));
 
-        console.log('Form Data:', formData); // Debugging line
+        if (headerImage) {
+            formData.append('headerImage', headerImage);
+        }
+
         try {
-            const result = await addblog(formData);
-            toast.success('Blog adding successfully!');
-            setTimeout(() => navigate('/dashboard'), 3000); 
-          } catch (err) {
-           toast.error('An error occurred while adding the blog. Please try again.');
-          }
-        };
+            await addblog(formData);
+            toast.success('Blog added successfully!');
+            setTimeout(() => navigate('/dashboard'), 2000);
+        } catch (err) {
+            toast.error('An error occurred while adding the blog. Please try again.');
+        }
+    };
+
     // Fetch categories on component mount
     useEffect(() => {
         const fetchCategories = async () => {
             try {
-              const categoriesData = await getCategories();
-              if (categoriesData.success) {
-                setCategories(
-                  categoriesData.categories.map((category) => ({
-                    value: category._id,
-                    label: category.name,
-                  }))
-                );
-              } else {
-                console.error("Error fetching categories:", categoriesData.message);
-                alert(categoriesData.message || "Error fetching categories");
-              }
+                const categoriesData = await getCategories();
+                if (categoriesData.success) {
+                    setCategories(
+                        categoriesData.categories.map((category) => ({
+                            value: category._id,
+                            label: category.name,
+                        }))
+                    );
+                } else {
+                    toast.error(categoriesData.message || 'Error fetching categories');
+                }
             } catch (error) {
-              console.error("Error fetching categories:", error.message);
-              alert("An error occurred while fetching categories. Please try again.");
+                toast.error('An error occurred while fetching categories.');
             }
-          };
-          
+        };
+
         fetchCategories();
-    }, [backendURL]);
+    }, []);
 
     return (
         <div>
             <ToastContainer />
-            <div className="w-full p-6 bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-800 dark:border-gray-700">
+            <div className="w-full p-6 bg-white border border-gray-200 rounded-lg shadow">
                 <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
                     <h5 className="text-xl font-bold">Create Blog</h5>
                 </div>
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                    {/* Title and Multiselect in the same row */}
+                    {/* Title & Slug */}
                     <div className="flex space-x-4">
                         <div className="w-1/2">
-                            <div className="mb-6">
-                                <label htmlFor="default-input" className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                                    Title
-                                </label>
-                                <input
-                                    type="text"
-                                    id="default-input"
-                                    value={title}
-                                    onChange={(e) => setTitle(e.target.value)}
-                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                                    required
-                                />
-                            </div>
+                            <label className="block mb-2 text-sm font-medium">Title</label>
+                            <input
+                                type="text"
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+                                required
+                            />
                         </div>
                         <div className="w-1/2">
-                            <div className="mb-6">
-                                <label htmlFor="categories" className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                                    Categories
-                                </label>
-                                <Select
-                                    isMulti
-                                    id="categories"
-                                    options={categories}
-                                    value={selectedCategories}
-                                    onChange={setSelectedCategories}
-                                    placeholder="Select Categories"
-                                    className="w-full"
-                                />
-                            </div>
+                            <label className="block mb-2 text-sm font-medium">Slug</label>
+                            <input
+                                type="text"
+                                value={slug}
+                                onChange={(e) => setSlug(e.target.value)}
+                                className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+                                required
+                            />
                         </div>
                     </div>
 
-                    {/* Description section */}
+                    {/* Categories */}
                     <div className="mb-6">
-                        <label htmlFor="message" className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                            Description
-                        </label>
+                        <label className="block mb-2 text-sm font-medium">Categories</label>
+                        <Select
+                            isMulti
+                            options={categories}
+                            value={selectedCategories}
+                            onChange={setSelectedCategories}
+                            placeholder="Select Categories"
+                        />
+                    </div>
+
+                    {/* Description */}
+                    <div className="mb-6">
+                        <label className="block mb-2 text-sm font-medium">Description</label>
                         <textarea
-                            id="message"
                             rows="4"
                             value={description}
-                            onChange={(e) => setdescription(e.target.value)}
-                            className="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                            placeholder="Write your thoughts here..."
+                            onChange={(e) => setDescription(e.target.value)}
+                            className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
                             required
                         />
                     </div>
 
+                    {/* Content */}
                     <div className="mb-6">
-                        <label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                            Content
-                        </label>
+                        <label className="block mb-2 text-sm font-medium">Content</label>
                         <Editor setEditorContent={setFullContent} />
                     </div>
 
-                    <div className="mb-6">
-                        <label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                            Header Image
-                        </label>
-                        <input
-                            type="file"
-                            onChange={handleHeaderImageChange}
-                            className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400"
-                        />
+                    {/* Header Image & Alt Text */}
+                    <div className="flex space-x-4">
+                        <div className="w-1/2">
+                            <label className="block mb-2 text-sm font-medium">Header Image</label>
+                            <input
+                                type="file"
+                                onChange={handleHeaderImageChange}
+                            />
+                        </div>
+                        <div className="w-1/2">
+                            <label className="block mb-2 text-sm font-medium">Image Alt Text</label>
+                            <input
+                                type="text"
+                                value={alt}
+                                onChange={(e) => setAlt(e.target.value)}
+                                className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+                                />
+                        </div>
                     </div>
 
+
+                    {/* SEO Settings */}
                     <div className="border-t border-gray-200 pt-6">
-                        <h6 className="text-lg font-medium text-gray-900 mb-4">SEO Settings</h6>
-                        
-                        <div className="space-y-4">
-                            <div className="mb-6">
-                                <label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                                    Meta Title
-                                </label>
+                        <h6 className="text-lg font-medium">SEO Settings</h6>
+                        <div className="mt-4 space-y-4">
+                            <div>
+                                <label className="block mb-2 text-sm font-medium">Meta Title</label>
                                 <input
                                     type="text"
                                     value={metaTitle}
                                     onChange={(e) => setMetaTitle(e.target.value)}
                                     className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                                    required
+
                                 />
                             </div>
-
-                            <div className="mb-6">
-                                <label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                                    Meta Description
-                                </label>
+                            <div>
+                                <label className="block mb-2 text-sm font-medium">Meta Description</label>
                                 <textarea
+                                    rows="3"
                                     value={metaDescription}
                                     onChange={(e) => setMetaDescription(e.target.value)}
-                                    className="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                                    rows="3"
-                                    required
+                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+
                                 />
                             </div>
-
-                            <div className="mb-6">
-                                <label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                                    Meta Keywords (comma-separated)
-                                </label>
+                            <div>
+                                <label className="block mb-2 text-sm font-medium">Meta Keywords (comma-separated)</label>
                                 <input
                                     type="text"
                                     value={metaKeywords}
                                     onChange={(e) => setMetaKeywords(e.target.value)}
                                     className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+
                                 />
                             </div>
                         </div>
                     </div>
 
-                    <button
-                        type="submit"
-                        className="w-full text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800"
-                    >
+                    {/* Submit Button */}
+                    <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-lg">
                         Add Blog
                     </button>
                 </form>
@@ -221,7 +217,3 @@ const AddBlog = () => {
 };
 
 export default AddBlog;
-
-
-
-

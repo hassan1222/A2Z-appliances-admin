@@ -3,9 +3,21 @@ const transporter = require('../config/nodemailer.config');
 const sendEmail = async (req, res) => {
   const { firstName, lastName, email, phoneNumber, address, message } = req.body;
 
+  // const mailOptions = {
+  //   from: process.env.EMAIL_USER,
+  //   to: process.env.EMAIL_USER,
+  //   replyTo: email,
+  //   subject: 'New Message from Contact Form',
+  //   text: `Name: ${firstName} ${lastName}
+  //   Email: ${email}
+  //   Phone Number: ${phoneNumber}
+  //   Address: ${address}
+  //   Message: ${message}`,
+  // };
+
   const mailOptions = {
     from: process.env.EMAIL_USER,
-    to: process.env.EMAIL_USER,
+    to: `${process.env.EMAIL_USER}, sophiaqureshi@verso.inc`,
     replyTo: email,
     subject: 'New Message from Contact Form',
     text: `Name: ${firstName} ${lastName}
@@ -13,7 +25,7 @@ const sendEmail = async (req, res) => {
     Phone Number: ${phoneNumber}
     Address: ${address}
     Message: ${message}`,
-  };
+};
 
   try {
     await transporter.sendMail(mailOptions);

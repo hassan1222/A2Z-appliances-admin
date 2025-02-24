@@ -1,155 +1,217 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { DataTable } from "simple-datatables";
-import { useNavigate } from 'react-router-dom';
-import { getAllBlogs, deleteBlog } from '../../service/blogService';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { getAllBlogsWithParams, deleteBlog } from "../../service/blogService";
 import CategoryModal from "../Modal/CategoryModal";
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+const backendURL = process.env.REACT_APP_BackendURL;
 
-export default function Blogs() {
-    const tableRef = useRef(null);
+const Blogs = () => {
     const navigate = useNavigate();
     const [blogs, setBlogs] = useState([]);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalBlogs, setTotalBlogs] = useState(0);
+    const [isLoading, setIsLoading] = useState(true);
     const [deleteCategoryModal, setDeleteCategoryModal] = useState(false);
     const [categoryToDelete, setCategoryToDelete] = useState(null);
-    const backendURL = process.env.REACT_APP_BackendURL;
 
-    // Fetching blogs data
-    const fetchBlogs = async () => {
+    // Fetch blogs with pagination and search
+    const fetchBlogs = async (page = 1) => {
+        setIsLoading(true);
         try {
-            const response = await getAllBlogs();
-            const blogs = response.blogs || [];
-            setBlogs(blogs);
-            if (tableRef.current && tableRef.current.dataTable) {
-                // Update table data
-                tableRef.current.dataTable.rows().clear();
-                tableRef.current.dataTable.rows.add(blogs.map((blog) => [
-                    blog.title,
-                    new Date(blog.createdAt).toLocaleDateString(),
-                    `<div className="flex justify-center">
-                        <a class="edit-btn text-black-700 cursor-pointer" data-id="${blog._id}">
-                            <svg class="w-8 h-8 inline-block" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M15.232 3.232a2.5 2.5 0 013.536 0l1.768 1.768a2.5 2.5 0 010 3.536l-10.5 10.5a2 2 0 01-1.062.561l-4.5.75a.5.5 0 01-.588-.588l.75-4.5a2 2 0 01.561-1.062l10.5-10.5zm2.121 1.414a.5.5 0 00-.707 0l-10.5 10.5a.5.5 0 00-.14.265l-.561 3.371 3.371-.561a.5.5 0 00.265-.14l10.5-10.5a.5.5 0 000-.707l-1.768-1.768zm-9.646 13.95a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"></path>
-                            </svg>
-                        </a>
-                        <a class="delete-btn text-red-700 cursor-pointer" data-id="${blog._id}">
-                            <svg class="w-8 h-8 inline-block" fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M6 6h8v10H6zM5 4h10v2H5z"/>
-                            </svg>
-                        </a>
-                    </div>` 
-                ]));
-                tableRef.current.dataTable.draw();  // Redraw the table
-            }
+            // If searchTerm exists, ignore pagination
+            const response = await getAllBlogsWithParams(
+                searchTerm ? undefined : page, 
+                searchTerm ? undefined : 4, 
+                searchTerm
+            );
+    
+            setBlogs(response.blogs);
+            setTotalPages(response.totalPages);
+            setTotalBlogs(response.totalBlogs);
         } catch (error) {
-            console.error('Error fetching blogs:', error);
+            toast.error("Failed to fetch blogs");
+            console.error("Error fetching blogs:", error);
         }
+        setIsLoading(false);
     };
 
-    // Handle delete action by opening the modal
+    const handleTogglePublish = async (id, currentStatus) => {
+        try {
+          const response = await fetch(`${backendURL}/api/blogs/blogs/${id}/publish`, {
+            method: 'PATCH',
+          });
+    
+          if (response.ok) {
+            const updatedBlog = await response.json();
+            setBlogs((prevBlogs) =>
+              prevBlogs.map((blog) =>
+                blog._id === id ? { ...blog, publish: !currentStatus } : blog
+              )
+            );
+    
+            // Refetch blogs to refresh the table after toggling publish status
+            fetchBlogs(); // <-- Trigger the refetching here
+          } else {
+            console.error('Failed to toggle publish status:', response.statusText);
+          }
+        } catch (error) {
+          console.error('Error toggling publish status:', error);
+        }
+      };
+    
+    useEffect(() => {
+        fetchBlogs(currentPage);
+    }, [currentPage, searchTerm]);
+
     const handleDelete = (blogId) => {
         setCategoryToDelete(blogId);
-        setDeleteCategoryModal(true); // Show the modal
+        setDeleteCategoryModal(true);
     };
 
-    // Handle deletion confirmation
-    const handleConfirmDeleteCategory = async () => {
+    const handleConfirmDelete = async () => {
         if (categoryToDelete) {
             try {
                 const response = await deleteBlog(categoryToDelete);
-
                 if (response.success) {
-                    toast.success('Blog deleted successfully!');
-                    
-                    // Update the blogs list to remove the deleted blog
-                    setBlogs(prevBlogs => prevBlogs.filter(blog => blog._id !== categoryToDelete));
+                    toast.success("Blog deleted successfully!");
+                    fetchBlogs(currentPage);
                 } else {
-                    alert(response.message || 'Failed to delete the blog.');
+                    toast.error(response.message || "Failed to delete the blog.");
                 }
             } catch (error) {
-                console.error('Error deleting blog:', error.message);
-                toast.error('An error occurred while deleting the blog. Please try again.');
+                toast.error("An error occurred while deleting the blog.");
+                console.error("Error deleting blog:", error);
             }
         }
-        setDeleteCategoryModal(false); // Close the modal after deletion
+        setDeleteCategoryModal(false);
     };
 
-    useEffect(() => {
-        fetchBlogs(); // Fetch blogs on component mount
-    }, []);
-
-    useEffect(() => {
-        if (blogs.length > 0 && !tableRef.current?.dataTable) {
-            // Initialize DataTable when blogs data is ready
-            const tableData = {
-                headings: ["Title", "Date Published", "Actions"],
-                data: blogs.map((blog) => [
-                    blog.title,
-                    new Date(blog.createdAt).toLocaleDateString(),
-                    `<div className="flex justify-center">
-                        <a class="edit-btn text-black-700 cursor-pointer" data-id="${blog._id}">
-                            <svg class="w-8 h-8 inline-block" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M15.232 3.232a2.5 2.5 0 013.536 0l1.768 1.768a2.5 2.5 0 010 3.536l-10.5 10.5a2 2 0 01-1.062.561l-4.5.75a.5.5 0 01-.588-.588l.75-4.5a2 2 0 01.561-1.062l10.5-10.5zm2.121 1.414a.5.5 0 00-.707 0l-10.5 10.5a.5.5 0 00-.14.265l-.561 3.371 3.371-.561a.5.5 0 00.265-.14l10.5-10.5a.5.5 0 000-.707l-1.768-1.768zm-9.646 13.95a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"></path>
-                            </svg>
-                        </a>
-                        <a class="delete-btn text-red-700 cursor-pointer" data-id="${blog._id}">
-                            <svg class="w-8 h-8 inline-block" fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M6 6h8v10H6zM5 4h10v2H5z"/>
-                            </svg>
-                        </a>
-                    </div>` 
-                ]), 
-            };
-
-            tableRef.current.dataTable = new DataTable(tableRef.current, {
-                data: tableData,
-                searchable: false,
-                perPageSelect: false,
-                sortable: true,
-                paging: true,
-                perPage: 6,
-            });
-
-            // Attach event listeners for edit and delete buttons
-            tableRef.current.addEventListener('click', (e) => {
-                if (e.target.closest('.edit-btn')) {
-                    const blogId = e.target.closest('.edit-btn').dataset.id;
-                    navigate(`/update/${blogId}`);
-                } else if (e.target.closest('.delete-btn')) {
-                    const blogId = e.target.closest('.delete-btn').dataset.id;
-                    handleDelete(blogId);
-                }
-            });
-        }
-    }, [blogs]);
+    const renderPagination = () => (
+        <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3 sm:px-6">
+            <div className="flex flex-1 justify-between sm:hidden">
+                <button
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                    className="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                    Previous
+                </button>
+                <button
+                    onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                    disabled={currentPage === totalPages}
+                    className="relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                    Next
+                </button>
+            </div>
+            <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+                <p className="text-sm text-gray-700">
+                    Showing <span className="font-medium">{blogs.length}</span> of{" "}
+                    <span className="font-medium">{totalBlogs}</span> results
+                </p>
+                <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                        <button
+                            key={page}
+                            onClick={() => setCurrentPage(page)}
+                            className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold ${
+                                currentPage === page
+                                    ? "z-10 bg-indigo-600 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                                    : "text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:outline-offset-0"
+                            }`}
+                        >
+                            {page}
+                        </button>
+                    ))}
+                </nav>
+            </div>
+        </div>
+    );
 
     return (
-        <div>
+        <div className="p-4">
             <ToastContainer />
-            <div className="w-full p-6 bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-800 dark:border-gray-700">
-                <div className="flex items-center justify-between mb-4">
-                    <h1 className="text-xl font-bold leading-none text-gray-900">Blog</h1>
+            <div className="bg-white dark:bg-gray-800 relative shadow-md sm:rounded-lg overflow-hidden">
+                <div className="flex flex-col md:flex-row items-center justify-between space-y-3 md:space-y-0 md:space-x-4 p-4">
+                    <div className="w-full md:w-1/2">
+                        <form className="flex items-center">
+                            <label htmlFor="simple-search" className="sr-only">Search</label>
+                            <div className="relative w-full">
+                                <input
+                                    type="text"
+                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full pl-10 p-2 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500"
+                                    placeholder="Search blogs"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
+                        </form>
+                    </div>
                     <button
-                        onClick={() => navigate('/addblog')}
-                        className="inline-flex items-center px-3 py-2 text-sm font-medium text-center text-white bg-green-700 rounded-lg hover:bg-green-800 focus:ring-4 focus:ring-green-300"
+                        onClick={() => navigate("/addblog")}
+                        className="text-white bg-primary-700 hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 font-medium rounded-lg text-sm px-4 py-2"
                     >
-                        <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clipRule="evenodd" />
-                        </svg>
                         Add Blog
                     </button>
                 </div>
-                <table id="blog-table" ref={tableRef}></table>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                        <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                            <tr>
+                                <th scope="col" className="px-4 py-4">Title</th>
+                                <th scope="col" className="px-4 py-4">Date Published</th>
+                                <th scope="col" className="px-4 py-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {isLoading ? (
+                                <tr>
+                                    <td colSpan="3" className="text-center py-4">Loading...</td>
+                                </tr>
+                            ) : blogs.map((blog) => (
+                                <tr key={blog._id} className="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
+    <td className="px-4 py-3 font-medium text-gray-900 whitespace-nowrap dark:text-white">
+        {blog.title}
+    </td>
+    <td className="px-4 py-3">{new Date(blog.createdAt).toLocaleDateString()}</td>
+    <td className="px-4 py-3 flex items-center gap-2">
+        <button 
+            onClick={() => handleTogglePublish(blog._id, blog.publish)}
+            className={`px-2 py-1 text-xs font-medium rounded-full ${
+                blog.publish 
+                    ? "bg-green-100 text-green-800" 
+                    : "bg-gray-100 text-gray-800"
+            }`}
+        >
+            {blog.publish ? "Published" : "Draft"}
+        </button>
+        <button onClick={() => navigate(`/update/${blog._id}`)} className="text-blue-600 hover:text-blue-900">
+            ✏️
+        </button>
+        <button onClick={() => handleDelete(blog._id)} className="text-red-600 hover:text-red-900">
+            🗑️
+        </button>
+    </td>
+</tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                {renderPagination()}
             </div>
 
-            {/* CategoryModal for deletion */}
             <CategoryModal
                 show={deleteCategoryModal}
                 onClose={() => setDeleteCategoryModal(false)}
                 title="Delete Blog"
                 isDeleteModal={true}
-                onDelete={handleConfirmDeleteCategory}
+                onDelete={handleConfirmDelete}
             />
         </div>
     );
-}
+};
+
+export default Blogs;

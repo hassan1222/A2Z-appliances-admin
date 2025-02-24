@@ -70,21 +70,22 @@ const deleteBlog = async (blogId) => {
   }
 };
 
-const getAllBlogsWithParams = async (page = 1, limit = 9,) => {
+const getAllBlogsWithParams = async (page = 1, limit = 4, search = '') => {
   try {
-    const response = await fetch(
-      `${BASE_URL}/api/blogs/blogs/all?page=${page}&limit=${limit}`
-    );
-    
-    if (!response.ok) {
-      throw new Error(`Failed to fetch blogs: ${response.statusText}`);
-    }
-    
-    const result = await response.json();
-    return result; 
+      const response = await fetch(
+          `${BASE_URL}/api/blogs/blogs/?page=${page}&limit=${limit}&search=${search}`
+      );
+
+      if (!response.ok) {
+          throw new Error(`Failed to fetch blogs: ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      return result;
   } catch (error) {
-    throw error;
+      throw error;
   }
 };
+
 
 export { getAllBlogs,addblog,updateBlog,deleteBlog,getAllBlogsWithParams };

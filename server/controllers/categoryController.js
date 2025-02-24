@@ -39,10 +39,47 @@ const getCategories = async (req, res) => {
 
 const getAllCategories = async (req, res) => {
     try {
-        const categories = await Category.find().sort({ createdAt: -1 }); // Sort categories by creation date (newest first)
-        res.json({ success: true, categories });
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 4;
+        const searchTerm = req.query.search || '';
+
+        // Create a search query
+        const searchQuery = searchTerm 
+            ? { name: { $regex: searchTerm, $options: 'i' } } 
+            : {};
+
+        // If searching, return all matching results without pagination
+        if (searchTerm) {
+            const categories = await Category.find(searchQuery).sort({ createdAt: -1 });
+            return res.json({ 
+                success: true, 
+                categories,
+                totalPages: 1,
+                totalCategories: categories.length
+            });
+        }
+
+        // Pagination with sorting
+        const totalCategories = await Category.countDocuments(searchQuery);
+        const totalPages = Math.ceil(totalCategories / limit);
+
+        const categories = await Category.find(searchQuery)
+            .sort({ createdAt: -1 })
+            .skip((page - 1) * limit)
+            .limit(limit);
+
+        res.json({ 
+            success: true, 
+            categories,
+            totalPages,
+            totalCategories
+        });
     } catch (error) {
-        res.status(500).json({ message: 'Error fetching categories', error });
+        res.status(500).json({ 
+            success: false,
+            message: 'Error fetching categories', 
+            error: error.message 
+        });
     }
 };
 
