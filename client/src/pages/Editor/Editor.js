@@ -6,6 +6,40 @@ import LinkModal from './LinkModal'; // Import your modal
 
 Quill.register('modules/resizeImage', ImageResize);
 
+// Add a custom image uploader to handle WebP images
+const ImageUploader = function(quill) {
+  this.quill = quill;
+  
+  // Create a hidden file input
+  const fileInput = document.createElement('input');
+  fileInput.setAttribute('type', 'file');
+  fileInput.setAttribute('accept', 'image/jpeg, image/png, image/gif, image/webp'); // Explicitly include WebP
+  fileInput.style.display = 'none';
+  
+  // When a file is selected, handle the upload
+  fileInput.addEventListener('change', function() {
+    if (fileInput.files && fileInput.files[0]) {
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+      
+      reader.onload = function(e) {
+        const range = quill.getSelection(true);
+        quill.insertEmbed(range.index, 'image', e.target.result);
+      };
+      
+      reader.readAsDataURL(file);
+    }
+  });
+  
+  document.body.appendChild(fileInput);
+  
+  // Override the original image handler
+  const toolbar = quill.getModule('toolbar');
+  toolbar.addHandler('image', function() {
+    fileInput.click();
+  });
+};
+
 const Editor = ({ setEditorContent, initialContent }) => {
   const editorRef = useRef(null); // Ref to avoid re-initializing Quill
   const [isModalVisible, setModalVisible] = useState(false);
@@ -40,6 +74,9 @@ const Editor = ({ setEditorContent, initialContent }) => {
     if (initialContent) {
       quillInstance.clipboard.dangerouslyPasteHTML(initialContent);
     }
+
+    // Register the custom image uploader
+    new ImageUploader(quillInstance);
 
     // Save quill instance in state
     setQuill(quillInstance);
@@ -79,6 +116,40 @@ const Editor = ({ setEditorContent, initialContent }) => {
     }
   };
   
+  // Handle pasted images including WebP
+  useEffect(() => {
+    if (!quill) return;
+    
+    const handlePaste = (event) => {
+      const clipboardData = event.clipboardData;
+      if (!clipboardData) return;
+      
+      // Check for images in clipboard
+      const items = clipboardData.items;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image/') !== -1) {
+          const file = items[i].getAsFile();
+          if (!file) continue;
+          
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const range = quill.getSelection(true);
+            quill.insertEmbed(range.index, 'image', e.target.result);
+          };
+          reader.readAsDataURL(file);
+          
+          event.preventDefault();
+          break;
+        }
+      }
+    };
+    
+    quill.root.addEventListener('paste', handlePaste);
+    
+    return () => {
+      quill.root.removeEventListener('paste', handlePaste);
+    };
+  }, [quill]);
 
   // Reapply initialContent if it changes after Quill has been initialized
   useEffect(() => {

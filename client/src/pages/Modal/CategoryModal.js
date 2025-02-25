@@ -16,7 +16,11 @@ const CategoryModal = ({
             <Modal.Header>{title}</Modal.Header>
             <Modal.Body>
                 {isDeleteModal ? (
-                    <p>Are you sure you want to delete this category?</p>
+                    <p>
+                        {title === "Delete Blog"
+                            ? "Are you sure you want to delete this blog?"
+                            : "Are you sure you want to delete this category?"}
+                    </p>
                 ) : (
                     <div>
                         <input
