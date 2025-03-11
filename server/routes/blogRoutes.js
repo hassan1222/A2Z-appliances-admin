@@ -3,7 +3,8 @@ const { blogAddValidationRules } = require("../config/validator");
 const { validateRequest } = require("../middleware/validateRequest");
 const { createBlog,deleteBlog, updateBlog,getBlogById,GetAllBlogs,togglePublish, 
     getBlogs,
-    getBlogBySlug,  } = require("../controllers/BlogController");
+    getBlogBySlug,
+    publishScheduledPosts  } = require("../controllers/BlogController");
 
 
 const router = express.Router();
@@ -50,5 +51,6 @@ router.put(
 router.delete("/blogs/:id", deleteBlog);
 router.patch('/blogs/:id/publish', togglePublish);
 router.get('/blog/:slug', getBlogBySlug);
+router.post('/publish-scheduled', publishScheduledPosts);
 
 module.exports = router;

@@ -34,6 +34,10 @@ const blogSchema = mongoose.Schema(
     metaDescription: {
       type: String,
     },
+    publishDate: { 
+      type: Date, 
+      default: null },
+
     metaKeyword: {
       type: [String],
     },

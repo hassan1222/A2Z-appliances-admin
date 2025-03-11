@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Editor from '../Editor/Editor';
 import Select from 'react-select';
 import { updateBlog } from '../../service/blogService';
-import { getCategories } from '../../service/categoryService';
+import { getAllCategories } from '../../service/categoryService';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -20,6 +20,7 @@ const UpdateBlog = () => {
     const [categories, setCategories] = useState([]);
     const [selectedCategories, setSelectedCategories] = useState([]);
     const [publish, setPublish] = useState(false);
+    const [headerImageUrl, setHeaderImageUrl] = useState('');
 
     const navigate = useNavigate();
     const { id } = useParams();
@@ -30,7 +31,7 @@ const UpdateBlog = () => {
             try {
                 const response = await fetch(`${backendURL}/api/blogs/blogs/${id}`);
                 const data = await response.json();
-
+    
                 if (response.ok && data) {
                     const blog = data;
                     setTitle(blog.title);
@@ -43,6 +44,12 @@ const UpdateBlog = () => {
                     setMetaKeywords(blog.metaKeyword.join(', '));
                     setSelectedCategories(blog.categories?.map(category => ({ value: category, label: category })) || []);
                     setPublish(blog.publish || false);
+    
+                    // Check if headerImage is provided and set the correct URL
+                    if (blog.headerImage) {
+                        console.log("Header Image URL from API:", blog.headerImage); // Debugging log
+                        setHeaderImageUrl(blog.headerImage.startsWith('http') ? blog.headerImage : `${backendURL}/${blog.headerImage}`);
+                    }
                 } else {
                     toast.error('Error fetching blog data');
                 }
@@ -51,13 +58,24 @@ const UpdateBlog = () => {
                 toast.error('Error fetching blog');
             }
         };
-
+    
         fetchBlogData();
     }, [id, backendURL]);
+    
 
     const handleHeaderImageChange = (e) => {
         const file = e.target.files[0];
-        setHeaderImage(file || null);
+        
+        if (file) {
+            setHeaderImage(file);
+            
+            // Create a URL for the preview
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                setHeaderImageUrl(event.target.result);
+            };
+            reader.readAsDataURL(file);
+        }
     };
 
     const handleSubmit = async (e) => {
@@ -100,7 +118,7 @@ const UpdateBlog = () => {
     useEffect(() => {
         const fetchCategories = async () => {
             try {
-                const categoriesData = await getCategories();
+                const categoriesData = await getAllCategories();
                 if (categoriesData.success) {
                     setCategories(
                         categoriesData.categories.map((category) => ({
@@ -181,25 +199,36 @@ const UpdateBlog = () => {
                         <Editor setEditorContent={setFullContent} initialContent={fullContent} />
                     </div>
 
-                    {/* Header Image & Alt Text */}
-                    <div className="flex space-x-4">
-                        <div className="w-1/2">
-                            <label className="block mb-2 text-sm font-medium">Header Image</label>
-                            <input
-                                type="file"
-                                onChange={handleHeaderImageChange}
-                            />
-                        </div>
-                        <div className="w-1/2">
-                            <label className="block mb-2 text-sm font-medium">Image Alt Text</label>
-                            <input
-                                type="text"
-                                value={alt}
-                                onChange={(e) => setAlt(e.target.value)}
-                                className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
-                            />
-                        </div>
-                    </div>
+                   {/* Header Image & Alt Text */}
+<div className="flex space-x-4">
+    <div className="w-1/2">
+        <label className="block mb-2 text-sm font-medium">Header Image</label>
+        <input
+            type="file"
+            onChange={handleHeaderImageChange}
+            className="mb-2"
+        />
+        {headerImageUrl && (
+            <div className="mt-2">
+                <p className="text-sm font-medium mb-1">Current image:</p>
+                <img 
+                    src={headerImageUrl} 
+                    alt="Header preview" 
+                    className="max-h-40 border rounded"
+                />
+            </div>
+        )}
+    </div>
+    <div className="w-1/2">
+        <label className="block mb-2 text-sm font-medium">Image Alt Text</label>
+        <input
+            type="text"
+            value={alt}
+            onChange={(e) => setAlt(e.target.value)}
+            className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+        />
+    </div>
+</div>
 
                     {/* SEO Settings */}
                     <div className="border-t border-gray-200 pt-6">
