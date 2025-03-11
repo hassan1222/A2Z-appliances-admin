@@ -17,24 +17,13 @@ const addCategory = async (req, res) => {
 };
 
 const getCategories = async (req, res) => {
-    const { page = 1, limit = 4 } = req.query;
-    const skip = (page - 1) * limit;
-
     try {
-        const categories = await Category.find()
-            .skip(skip)
-            .limit(parseInt(limit))
-            .sort({ createdAt: -1 }); 
-
-        const totalCategories = await Category.countDocuments();
-        const totalPages = Math.ceil(totalCategories / limit);
-
-        res.json({ categories, totalPages });
+        const categories = await Category.find().sort({ createdAt: -1 }); 
+        res.json({ categories });
     } catch (error) {
         res.status(500).json({ message: 'Error fetching categories', error });
     }
 };
-
 
 
 const getAllCategories = async (req, res) => {

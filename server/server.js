@@ -8,6 +8,7 @@ const categoryRoutes = require('./routes/categoryRoutes');
 const blogRoutes = require('./routes/blogRoutes')
 const emailRoutes = require('./routes/emailRoutes');
 const contactRoutes = require('./routes/contactRoutes');
+const { initScheduledJobs } = require('./scheduledTasks');
 
 
 
@@ -24,4 +25,5 @@ app.use('/api/', contactRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
+  initScheduledJobs();
 });

@@ -33,8 +33,8 @@ const AddBlog = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!title || !slug || !description || !fullContent || selectedCategories.length === 0) {
-            toast.error('Please fill in all required fields!');
+        if (!title || !slug) {
+            toast.error('Title and slug is required!');
             return;
         }
 
@@ -103,7 +103,7 @@ const AddBlog = () => {
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
                                 className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                                required
+                                
                             />
                         </div>
                         <div className="w-1/2">
@@ -113,7 +113,6 @@ const AddBlog = () => {
                                 value={slug}
                                 onChange={(e) => setSlug(e.target.value)}
                                 className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                                required
                             />
                         </div>
                     </div>
@@ -138,7 +137,6 @@ const AddBlog = () => {
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                            required
                         />
                     </div>
 
