@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Editor from '../Editor/Editor';
 import Select from 'react-select';
 import { addblog } from '../../service/blogService';
-import { getCategories } from '../../service/categoryService';
+import { getAllCategories } from '../../service/categoryService';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -67,7 +67,7 @@ const AddBlog = () => {
     useEffect(() => {
         const fetchCategories = async () => {
             try {
-                const categoriesData = await getCategories();
+                const categoriesData = await getAllCategories();
                 if (categoriesData.success) {
                     setCategories(
                         categoriesData.categories.map((category) => ({
