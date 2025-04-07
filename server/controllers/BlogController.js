@@ -63,7 +63,7 @@ const getBlogBySlug = async (req, res) => {
     }
 };
 const GetAllBlogs = async (req, res) => {
-    const { page = 1, limit = 4, search = "" } = req.query;
+    const { page = 1, limit = 9, search = "" } = req.query;
 
     try {
         let searchQuery;
