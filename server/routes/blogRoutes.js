@@ -36,6 +36,16 @@ const upload = multer({
             cb(null, `blogs/${Date.now()}-${file.originalname}`);
         },
     }),
+    limits: {
+        fileSize: 10 * 1024 * 1024, // Set max file size to 10MB
+        fieldSize: 25 * 1024 * 1024, // Set max field size to 25MB
+    },
+    fileFilter: (req, file, cb) => {
+        if (!file.mimetype.startsWith('image/')) {
+            return cb(new Error('Only image files are allowed!'), false);
+        }
+        cb(null, true);
+    },
 });
 
 
